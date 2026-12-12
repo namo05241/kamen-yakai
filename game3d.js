@@ -381,7 +381,7 @@ function onHostData(rec, m) {
 }
 function joinRoom() {
   initAudio(); const code = $('codeIn').value.trim().toUpperCase(); $('joinErr').textContent = '';
-  if (code.length !== 4) { $('joinErr').textContent = '4文字の番号を入れてね'; return; }
+  if (code.length !== 4) { $('joinErr').textContent = '番号は4文字で入れる'; return; }
   if (!window.Peer) { $('joinErr').textContent = '通信の準備ができなかった'; return; }
   isHost = false; solo = false; $('joinErr').textContent = 'つないでいる…';
   peer = new Peer();
