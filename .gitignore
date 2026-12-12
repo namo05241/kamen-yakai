@@ -6,3 +6,10 @@ models/*-walking.glb
 models/*-running.glb
 models/*-rig.json
 *.log
+models/guest.glb
+models/guest2*
+models/butler.glb
+models/butler2*
+models/guest-*
+models/butler-*
+models/*-static.glb

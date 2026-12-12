@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>仮面の夜会</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@500;800&display=swap">
+<style>
+html{word-break:auto-phrase}
+[hidden]{display:none!important}
+/* 夜の屋敷が背景。部品は厚みのあるゲームボタンと招待状カード。ロゴと数字は Dela Gothic One、本文とボタンは M PLUS Rounded 1c */
+:root{
+  --ink:#fff8ec; --line:#1a0d12; --gold:#ffc93a; --gold2:#ff8f1f; --red:#e8433c; --paper:#fbf3e2; --paper2:#efe2c4; --plum:#2b1420; --sub:#f0dcc0;
+  --disp:"Dela Gothic One","Hiragino Sans","Noto Sans JP","BIZ UDPGothic",sans-serif;
+  --body:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP","BIZ UDPGothic",sans-serif;
+  color-scheme:dark;
+}
+html,body{height:100%;margin:0;background:#120b0e;color:var(--ink);font-family:var(--body);font-weight:800;overflow:hidden;user-select:none}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
+.o{paint-order:stroke fill;-webkit-text-stroke:6px var(--line)}
+.disp{font-family:var(--disp);font-weight:400}
+/* ボタン：下に厚みがあり、押すと沈む */
+.btn{all:unset;box-sizing:border-box;cursor:pointer;font-family:var(--body);font-weight:800;font-size:24px;color:var(--line);background:var(--paper);border:4px solid var(--line);border-radius:16px;box-shadow:0 7px 0 var(--line);padding:12px 28px;text-align:center;min-width:240px;transition:transform .08s,box-shadow .08s,background .1s}
+.btn:hover{transform:translateY(-3px);box-shadow:0 10px 0 var(--line)}
+.btn:active{transform:translateY(6px);box-shadow:0 1px 0 var(--line)}
+.btn:focus-visible{outline:4px solid var(--gold);outline-offset:4px}
+.btn.main{background:linear-gradient(var(--gold),#ffb21f);font-size:32px;padding:14px 34px}
+.btn.dim{background:#d9c9b0}
+.btn:disabled{opacity:.5;cursor:default;transform:none}
+.ibtn{all:unset;cursor:pointer;width:56px;height:56px;display:grid;place-items:center;background:var(--paper);border:4px solid var(--line);border-radius:50%;box-shadow:0 5px 0 var(--line);transition:transform .08s}
+.ibtn:hover{transform:rotate(20deg)}
+.ibtn:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
+.ibtn svg{width:30px;height:30px}
+/* HUD */
+.hud{position:fixed;pointer-events:none;font-variant-numeric:tabular-nums}
+body:not(.playing) .hud{display:none!important}
+#hRole{top:14px;left:18px;font-size:22px}
+#hGoal{top:46px;left:18px;font-size:15px;color:var(--sub);-webkit-text-stroke:4px var(--line);max-width:46vw}
+#hTime{top:6px;left:50%;transform:translateX(-50%);font-size:46px}
+#hTime.low{color:var(--red)}
+#hScore{top:8px;right:20px;font-size:40px;text-align:right}
+#hRank{top:60px;right:20px;font-size:16px;color:var(--sub);-webkit-text-stroke:4px var(--line)}
+#pop{top:30%;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:4px}
+.p{font-size:30px;font-family:var(--disp);font-weight:400;animation:pin .25s cubic-bezier(.2,1.6,.4,1);white-space:nowrap}
+.p.small{font-size:20px;font-family:var(--body);font-weight:800}
+.p.good{color:var(--gold)}
+.p.bad{color:var(--red)}
+@keyframes pin{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
+#keys{transition:opacity .4s;bottom:16px;left:18px;font-size:14px;display:flex;gap:14px;flex-wrap:wrap;-webkit-text-stroke:4px var(--line)}
+#keys kbd{font:inherit;color:var(--gold)}
+#cross{top:50%;left:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 2px var(--line)}
+#ring{top:50%;left:50%;width:64px;height:64px;margin:-32px 0 0 -32px}
+#prompt{bottom:15%;left:50%;transform:translateX(-50%);font-size:24px;white-space:nowrap}
+#prompt b{color:var(--gold);font-weight:800}
+#warn{top:calc(50% + 40px);left:50%;transform:translateX(-50%);font-size:22px;color:var(--red);animation:pulse .5s ease-in-out infinite alternate}
+@keyframes pulse{to{transform:translateX(-50%) scale(1.12)}}
+#lockHint{bottom:24%;left:50%;transform:translateX(-50%);font-size:20px}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none}
+/* 画面の共通 */
+.scr{position:fixed;inset:0;pointer-events:none}
+.scr>*{pointer-events:auto}
+.tl{position:absolute;top:20px;left:24px}
+.tr{position:absolute;top:20px;right:24px}
+.br{position:absolute;right:max(4vw,24px);bottom:max(6vh,24px);display:flex;flex-direction:column;align-items:flex-end;gap:16px}
+.bl{position:absolute;left:24px;bottom:22px}
+/* ホーム */
+.logo{position:absolute;left:max(4vw,24px);top:14vh;transform:rotate(-4deg);transform-origin:left center;pointer-events:none}
+.logo .mk svg{display:block;width:clamp(120px,13vw,180px);margin:0 0 -14px 14px;filter:drop-shadow(0 6px 0 var(--line))}
+.lt{position:relative;font-family:var(--disp);font-size:clamp(56px,8.6vw,124px);line-height:1.15;white-space:nowrap}
+.lt span{display:block}
+.lt .back{position:absolute;inset:0;color:var(--line);-webkit-text-stroke:14px var(--line);transform:translateY(10px)}
+.lt .mid{position:absolute;inset:0;color:var(--line);-webkit-text-stroke:10px var(--line)}
+.lt .front{position:relative;background:linear-gradient(180deg,#fff2b0 0%,var(--gold) 45%,var(--gold2) 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.badge{all:unset;cursor:pointer;display:flex;align-items:center;gap:10px;background:var(--plum);border:4px solid var(--line);border-radius:999px;padding:6px 20px 6px 6px;box-shadow:0 5px 0 var(--line);line-height:1.25}
+.badge:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
+.ava{width:44px;height:44px;border-radius:50%;background:var(--paper);display:grid;place-items:center;border:3px solid var(--line)}
+.ava svg{width:32px}
+.bname{font-size:20px}
+.bedit{font-size:13px;color:var(--gold)}
+.ver{font-size:13px;color:rgba(255,248,236,.55);font-weight:500}
+/* 小さい窓（名前・設定・部屋に入る） */
+.modal{position:fixed;inset:0;display:grid;place-items:center;background:rgba(18,9,14,.55)}
+.sheet{background:var(--paper);color:var(--line);border:5px solid var(--line);border-radius:22px;box-shadow:0 10px 0 var(--line);padding:26px 30px;width:min(440px,88vw);box-sizing:border-box;display:flex;flex-direction:column;gap:14px;animation:pin .25s cubic-bezier(.2,1.5,.4,1)}
+.sheet h2{margin:0;font-size:30px}
+.sheet label{font-size:16px}
+.sheet input[type=text]{font:inherit;font-size:26px;padding:8px 12px;border:4px solid var(--line);border-radius:12px;background:#fff;color:var(--line);width:100%;box-sizing:border-box}
+.sheet input.code{font-family:var(--disp);font-weight:400;font-size:46px;letter-spacing:.3em;text-align:center;text-transform:uppercase}
+.sheet .row{display:flex;gap:14px;justify-content:flex-end;flex-wrap:wrap;margin-top:6px}
+.sheet .btn{min-width:0;font-size:20px;padding:10px 22px}
+.sheet .err{color:var(--red);min-height:1.4em;margin:0}
+.sheet input[type=range]{width:100%;accent-color:var(--red)}
+.chk{display:flex;gap:10px;align-items:center;cursor:pointer}
+.chk input{width:24px;height:24px;accent-color:var(--red)}
+/* 待合室 */
+.codebox{position:absolute;top:22px;left:50%;transform:translateX(-50%);background:var(--paper);color:var(--line);border:5px solid var(--line);border-radius:20px;box-shadow:0 8px 0 var(--line);padding:10px 28px 12px;text-align:center}
+.codebox small{display:block;font-size:15px}
+.codebox b{display:block;font-family:var(--disp);font-weight:400;font-size:60px;letter-spacing:.18em;line-height:1.1;padding-left:.18em}
+.codebox button{all:unset;cursor:pointer;font-size:14px;color:var(--red);text-decoration:underline}
+.codebox button:focus-visible{outline:3px solid var(--gold)}
+.count{font-family:var(--disp);font-size:28px}
+.wait{font-size:20px}
+/* ルーレット：招待状 */
+#roulette{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(circle,rgba(43,20,32,.35),rgba(18,9,14,.85))}
+.card{width:min(360px,82vw);min-height:min(480px,80vh);background:linear-gradient(var(--paper),var(--paper2));color:var(--line);border:6px solid var(--line);border-radius:22px;box-shadow:0 12px 0 var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;box-sizing:border-box;position:relative}
+.card::before{content:"";position:absolute;inset:10px;border:3px solid #c9a043;border-radius:14px;pointer-events:none}
+.card .ttl{font-size:16px;letter-spacing:.3em}
+.card .ic{width:46%;aspect-ratio:1}
+.card .ic svg{width:100%;height:100%}
+.card .rn{font-size:44px;line-height:1.15}
+.card .rg{font-size:17px;text-align:center;line-height:1.6;max-width:15em;min-height:1.6em}
+.card .rk{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:15px;font-weight:500;margin-top:6px;min-height:7.5em}
+.card .rk b{font-weight:800;text-align:right}
+.card.land{cursor:pointer}
+.card.land{animation:land .5s cubic-bezier(.2,1.7,.4,1)}
+@keyframes land{0%{transform:scale(.7) rotate(-8deg)}100%{transform:none}}
+.card.spin{animation:flip .08s linear}
+@keyframes flip{0%{transform:scaleX(1)}50%{transform:scaleX(.15)}100%{transform:scaleX(1)}}
+/* 結果 */
+#result .rtitle{position:absolute;left:max(4vw,24px);top:5vh;font-family:var(--disp);font-size:clamp(44px,5.6vw,84px);transform:rotate(-4deg);transform-origin:left;color:var(--gold);-webkit-text-stroke:0;text-shadow:-3px -3px 0 var(--line),3px -3px 0 var(--line),-3px 3px 0 var(--line),3px 3px 0 var(--line),0 8px 0 var(--line)}
+.board{position:absolute;right:max(4vw,24px);top:6vh;width:min(540px,52vw);display:flex;flex-direction:column;gap:10px}
+.rrow{display:grid;grid-template-columns:44px 42px 1fr auto;gap:12px;align-items:center;background:var(--paper);color:var(--line);border:4px solid var(--line);border-radius:14px;box-shadow:0 5px 0 var(--line);padding:6px 14px;animation:rin .35s cubic-bezier(.2,1.5,.4,1) both}
+.rrow.me{background:linear-gradient(var(--gold),#ffb21f)}
+.rrow .rk{font-family:var(--disp);font-size:26px;text-align:center}
+.rrow .ri{width:40px;height:40px}
+.rrow .ri svg{width:100%;height:100%}
+.rrow .nm{font-size:18px;line-height:1.3;min-width:0}
+.rrow .nm small{display:block;font-size:13px;font-weight:500}
+.rrow .sc{font-family:var(--disp);font-size:26px;font-variant-numeric:tabular-nums}
+@keyframes rin{from{transform:translateX(40px);opacity:0}to{transform:none;opacity:1}}
+#result .br{bottom:4vh}
+@media (max-width:760px){.board{left:16px;right:16px;width:auto;top:20vh}.btn{min-width:180px}}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="flash"></div>
+<div class="hud o" id="hRole"></div>
+<div class="hud o" id="hGoal"></div>
+<div class="hud o disp" id="hTime">5:00</div>
+<div class="hud o disp" id="hScore">0</div>
+<div class="hud o" id="hRank"></div>
+<div class="hud" id="pop"></div>
+<div class="hud o" id="keys"></div>
+<div class="hud" id="cross"></div>
+<svg class="hud" id="ring" viewBox="0 0 60 60" hidden><circle cx="30" cy="30" r="24" fill="none" stroke="rgba(26,13,18,.7)" stroke-width="9"/><circle id="ringArc" cx="30" cy="30" r="24" fill="none" stroke="#ffc93a" stroke-width="6" stroke-linecap="round" stroke-dasharray="151" stroke-dashoffset="151" transform="rotate(-90 30 30)"/></svg>
+<div class="hud o" id="prompt" hidden></div>
+<div class="hud o" id="warn" hidden></div>
+<div class="hud o" id="lockHint" hidden>クリックしてはじめる</div>
+
+<section class="scr" id="mTitle">
+  <button class="badge tl" id="badge"><span class="ava" data-icon="mask"></span><span><span class="bname" id="badgeName"></span><br><span class="bedit">名前を変える</span></span></button>
+  <button class="ibtn tr" id="bSettings" aria-label="設定" data-icon="gear"></button>
+  <div class="logo"><div class="mk" data-icon="masklogo"></div><div class="lt"><span class="back">仮面の夜会</span><span class="mid">仮面の夜会</span><span class="front">仮面の夜会</span></div></div>
+  <div class="br">
+    <button class="btn main" id="bHost">部屋を作る</button>
+    <button class="btn" id="bJoin">部屋に入る</button>
+    <button class="btn dim" id="bSolo">ひとりで練習</button>
+  </div>
+  <div class="bl ver">試作 0.3</div>
+</section>
+
+<section class="scr" id="mLobby" hidden>
+  <div class="codebox"><small>部屋の番号</small><b id="lCode">----</b><button id="bCopy">番号をコピー</button></div>
+  <div class="br"><div class="count o" id="lCount">1 / 6人</div><div class="wait o" id="lWait" hidden>ホストがはじめるのを待っている</div><button class="btn main" id="bStart">はじめる</button></div>
+  <div class="bl"><button class="btn dim" id="bLobbyBack">部屋を出る</button></div>
+</section>
+
+<div id="roulette" hidden><div class="card" id="rCard"><div class="ttl">招待状</div><div class="ic" id="rIcon"></div><div class="rn" id="rName">…</div><div class="rg" id="rGoal"></div><div class="rk" id="rKeys"></div></div></div>
+
+<section class="scr" id="result" hidden>
+  <div class="rtitle o" id="resTitle">結果</div>
+  <div class="board" id="resRows"></div>
+  <div class="br"><button class="btn main" id="bAgain">もう一度</button><button class="btn dim" id="bResBack">ホームにもどる</button></div>
+</section>
+
+<div class="modal" id="mName" hidden><div class="sheet"><h2>名前</h2><input type="text" id="nameIn" maxlength="10" autocomplete="off" aria-label="名前"><div class="row"><button class="btn dim" id="bNameCancel">やめる</button><button class="btn main" id="bNameOk">決める</button></div></div></div>
+<div class="modal" id="mJoin" hidden><div class="sheet"><h2>部屋に入る</h2><label for="codeIn">友だちに聞いた4文字の番号</label><input type="text" class="code" id="codeIn" maxlength="4" autocomplete="off"><p class="err" id="joinErr"></p><div class="row"><button class="btn dim" id="bJoinBack">もどる</button><button class="btn main" id="bJoinGo">入る</button></div></div></div>
+<div class="modal" id="mSet" hidden><div class="sheet"><h2>設定</h2><label for="sVol">音の大きさ</label><input type="range" id="sVol" min="0" max="100"><label for="sSens">マウスの感度</label><input type="range" id="sSens" min="20" max="200"><label class="chk"><input type="checkbox" id="sStream"> 配信者モード（部屋の番号をかくす）</label><div class="row"><button class="btn main" id="bSetOk">とじる</button></div></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/utils/SkeletonUtils.js"></script>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="logic.js"></script>
+<script src="game3d.js"></script>
+</body>
+</html>

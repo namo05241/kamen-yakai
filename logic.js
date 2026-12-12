@@ -13,6 +13,8 @@ function createGame(opts){
     defacePts:32, defaceDur:3.5, wallPts:20, wallDur:2.5, maxMarks:60, photoPts:33, photoRange:230,
     catchPts:85, wrongPts:-50, servePts:5, missPts:-3, drinkChance:0.45,
     suspEat:1.2, suspSteal:3, suspDeface:2.5, suspRun:0.35, suspFlash:1.0, decay:0.06,
+    snatchPts:16, snatchDur:1.4, snatchGrow:.09, suspSnatch:2.2, plateShare:.35, feastBites:8, feasts:1, cakeEvery:1.6, cakePts:30, cakeGrow:.15, cakeBack:40,
+    snapGap:10, photoCool:1.2, wigPts:14, photoDown:22, photoButlerDown:40, photoShout:20, photoFat:12, photoBald:8,
     bigSize:2.3, suspBig:0.2, suspBigMax:0.8, cleanAfter:25, npcs:36, butlers:2,
     turnMin:4, turnMax:9, noisyPts:90, noiseEvery:3, noiseRange:750,
     shoutCool:10, shoutRange:650, suspShout:0.5, botShout:0.35, burpChance:0.09, knockRun:1.2, knockPow:260, downTime:1.1, butlerDown:1.6
@@ -47,9 +49,11 @@ function createGame(opts){
   for(const x of [21,24,39,42])portraits.push({x:(x+.5)*T,y:11*T+4,wall:-1,defaced:false,noticed:false,face:Math.floor(R()*4)});
   // お宝
   const ITEM={
-    jewel:{pts:38,dur:2.5,grow:.1,name:'宝石'},
-    vase:{pts:72,dur:4.5,grow:.35,name:'つぼ'},
-    statue:{pts:130,dur:6.5,grow:.6,name:'銅像'},
+    fishbowl:{pts:32,dur:2.5,grow:.12,name:'金魚鉢'},
+    toilet:{pts:62,dur:4,grow:.3,name:'金の便器'},
+    clock:{pts:85,dur:5,grow:.45,name:'大時計'},
+    armor:{pts:110,dur:6,grow:.55,name:'甲冑'},
+    bear:{pts:135,dur:6.5,grow:.65,name:'熊の剥製'},
     piano:{pts:190,dur:11,grow:1.0,name:'ピアノ'},
     car:{pts:270,dur:14,grow:1.6,name:'高級車'}
   };
@@ -58,14 +62,19 @@ function createGame(opts){
   const SPOTS=[[49,14],[53,14],[57,14],[60,14],[49,20],[54,20],[59,20],[51,25],[57,25],[3,15],[9,25],[15,15],[20,12],[43,12],[20,28],[43,28],[35,8],[25,37],[38,37],[22,2]];
   const inVault=([x,y])=>x>=46&&y>=11&&y<=29;
   function spawnItem(kind,tx,ty,w,h,fixed){w=w||1;h=h||1;carve(tx,ty,tx+w-1,ty+h-1,2);const it=Object.assign({id:++itemId,kind,tx,ty,tw:w,th:h,x:(tx+w/2)*T,y:(ty+h/2)*T,w:w*T,h:h*T,taken:false,fixed:fixed||null},ITEM[kind]);items.push(it);itemsVerN++;return it;}
-  const smallKind=()=>{const k=R();return k<.45?'jewel':k<.8?'vase':'statue';};
+  const smallKind=()=>{const k=R();return k<.28?'fishbowl':k<.52?'toilet':k<.72?'clock':k<.88?'armor':'bear';};
   const spotFree=([x,y])=>!items.some(i=>i.tx===x&&i.ty===y)&&cell(x,y)===0;
   { const v=SPOTS.filter(inVault).sort(()=>R()-.5).slice(0,6), o=SPOTS.filter(s=>!inVault(s)).sort(()=>R()-.5).slice(0,6); for(const [x,y] of v.concat(o))spawnItem(smallKind(),x,y); }
   spawnItem('piano',10,3,4,3,[10,3,4,3]);spawnItem('car',41,3,5,4,[41,3,5,4]);spawnItem('car',52,3,5,4,[52,3,5,4]);
   const respawns=[];
+  const FEAST_SPOTS=[[31,18]]; // 大広間の真ん中。パーティーのケーキは8個しかない
+  const feasts=[];let feastId=0,feastVerN=0;const feastWait=[];
+  function spawnFeast(){const used=new Set(feasts.map(f=>f.spot));const cand=FEAST_SPOTS.filter((s,i)=>!used.has(i)&&cell(s[0],s[1])===0&&cell(s[0]+1,s[1])===0&&cell(s[0],s[1]+1)===0&&cell(s[0]+1,s[1]+1)===0&&!chars.some(c=>c.caught<=0&&c.x>(s[0]-.3)*T&&c.x<(s[0]+2.3)*T&&c.y>(s[1]-.3)*T&&c.y<(s[1]+2.3)*T));
+    if(!cand.length){feastWait.push(2);return;}const sp=pick(cand),i=FEAST_SPOTS.indexOf(sp);carve(sp[0],sp[1],sp[0]+1,sp[1]+1,2);if(typeof calcNear==='function')calcNear();
+    feasts.push({id:++feastId,spot:i,kind:'cake',tx:sp[0],ty:sp[1],x:(sp[0]+1)*T,y:(sp[1]+1)*T,w:2*T,h:2*T,left:TUNE.feastBites,isFeast:true});feastVerN++;}
 
   // 立ち寄り先
-  for(const p of platters)p.left=R()<.6?Math.floor(rr(9,15)):0;
+  for(const p of platters)p.left=0;
   const pois=[];
   for(const p of platters)for(let k=0;k<4;k++){const a=k*Math.PI/2+Math.PI/4;pois.push({type:'nibble',x:p.x+Math.cos(a)*50,y:p.y+Math.sin(a)*50,face:a+Math.PI,obj:p,w:1.2});}
   for(const p of portraits)pois.push({type:'view',x:p.x,y:p.y-p.wall*62,face:p.wall<0?-Math.PI/2:Math.PI/2,obj:p,w:1.4});
@@ -103,6 +112,7 @@ function createGame(opts){
   // キャラ
   const chars=[],npcs=[],butlers=[],players=[];
   const S={time:0,over:false,events:[],chars,human:null,ranking:null,tune:TUNE};
+  Object.defineProperty(S,'feastVer',{get:()=>feastVerN});S.feasts=feasts;
   Object.defineProperty(S,'itemsVer',{get:()=>itemsVerN});
   let nid=0,actId=0;
   const setR=c=>{c.r=15*Math.pow(c.size,0.75);};
@@ -120,7 +130,7 @@ function createGame(opts){
 
   const wallFaces=[];
   for(let y=1;y<ROWS-1;y++)for(let x=1;x<COLS-1;x++){if(cell(x,y)!==0)continue;for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]])if(cell(x+dx,y+dy)===1){wallFaces.push({x:(x+.5+dx*.1)*T,y:(y+.5+dy*.1)*T,r:15});break;}}
-  const MIS={gulp:1,steal:1,deface:1};
+  const MIS={gulp:1,steal:1,deface:1,snatch:1};
   const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
   const angDiff=(a,b)=>{let d=(a-b)%(Math.PI*2);if(d>Math.PI)d-=Math.PI*2;if(d<-Math.PI)d+=Math.PI*2;return Math.abs(d);};
   const speedMul=c=>1/(1+0.1*(c.size-1));
@@ -169,12 +179,14 @@ function createGame(opts){
       bd=d;best={kind:'wall',x:fx,y:fy,nx:-dx,ny:-dy,isWall:true};}
     return best;}
   function findTarget(c){
-    if(c.role==='gourmand'){let best=null,bd=1e9;for(const p of platters){if(p.left<=0)continue;const d=dist(c,p);if(d<c.r+46&&d<bd){bd=d;best=p;}}return best;}
-    if(c.role==='thief'){let best=null,bd=1e9;for(const it of items){if(it.taken||busyObj(it,c))continue;const d=rectDist(c,it);if(d<c.r+30&&d<bd){bd=d;best=it;}}return best;}
+    if(c.role==='gourmand'){let best=null,bd=1e9;for(const f of feasts){if(busyObj(f,c))continue;const d=rectDist(c,f);if(d<c.r+30&&d<bd){bd=d;best=f;}}for(const n of npcs){if(!n.plate||n.caught>0||n.down>0||busyObj(n,c))continue;const d=dist(c,n)-c.r-n.r;if(d<26&&d<bd){bd=d;best=n;}}return best;}
+    if(c.role==='thief'){let best=null,bd=1e9;for(const it of items){if(it.taken||busyObj(it,c))continue;const d=rectDist(c,it);if(d<c.r+30&&d<bd){bd=d;best=it;}}if(best)return best;for(const n of npcs){if(!n.hair||n.caught>0||n.down>0||busyObj(n,c))continue;const d=dist(c,n)-c.r-n.r;if(d<26&&d<bd){bd=d;best=n;}}return best;}
     if(c.role==='vandal'){let best=null,bd=1e9;for(const p of portraits){if(p.defaced||busyObj(p,c))continue;const d=dist(c,p);if(d<c.r+36&&d<bd){bd=d;best=p;}}return best||wallSpot(c);}
     return null;}
   function startMischief(c,o){
-    if(c.role==='gourmand'){c.act={type:'gulp',obj:o,t:0,dur:1e9,bite:0,snapped:{},id:++actId};c.face=Math.atan2(o.y-c.y,o.x-c.x);}
+    if(c.role==='gourmand'&&o.kind==='npc'){c.act={type:'snatch',obj:o,t:0,dur:TUNE.snatchDur,snapped:{},id:++actId};c.face=Math.atan2(o.y-c.y,o.x-c.x);o.act={type:'look',t:0,dur:TUNE.snatchDur+.6,base:Math.atan2(c.y-o.y,c.x-o.x)};o.path=null;}
+    else if(c.role==='gourmand'){c.act={type:'gulp',obj:o,t:0,dur:1e9,bite:0,snapped:{},id:++actId};c.face=Math.atan2(o.y-c.y,o.x-c.x);}
+    else if(c.role==='thief'&&o.kind==='npc'){c.act={type:'snatch',obj:o,t:0,dur:TUNE.snatchDur,snapped:{},id:++actId,wig:true};o.act={type:'look',t:0,dur:TUNE.snatchDur+.6,base:Math.atan2(c.y-o.y,c.x-o.x)};o.path=null;}
     else if(c.role==='thief')c.act={type:'steal',obj:o,t:o.prog||0,dur:o.dur,snapped:{},id:++actId};
     else if(c.role==='vandal')c.act={type:'deface',obj:o,t:o.prog||0,dur:o.isWall?TUNE.wallDur:TUNE.defaceDur,snapped:{},id:++actId};
     if(c.act&&c.role!=='gourmand')c.face=Math.atan2(o.y-c.y,o.x-c.x);
@@ -184,30 +196,45 @@ function createGame(opts){
   function freeItem(it){carve(it.tx,it.ty,it.tx+it.tw-1,it.ty+it.th-1,0);calcNear();}
   function updAct(c,dt){const a=c.act;if(!a)return;a.t+=dt;
     if(a.type==='look')c.face=a.base+Math.sin(a.t*2.4)*1.2;
-    if(a.type==='gulp'){if(a.obj.left<=0){c.act=null;return;}a.bite+=dt;if(a.bite>=TUNE.biteEvery){a.bite-=TUNE.biteEvery;c.score+=TUNE.bitePts;c.bites++;a.obj.left--;grow(c,TUNE.biteGrow);ev('bite',c,'+'+TUNE.bitePts);
+    if(a.type==='gulp'){if(a.obj.left<=0||(a.obj.isFeast&&!feasts.includes(a.obj))){c.act=null;return;}const cake=a.obj.isFeast,every=cake?TUNE.cakeEvery:TUNE.biteEvery,pts=cake?TUNE.cakePts:TUNE.bitePts;a.bite+=dt;if(a.bite>=every){a.bite-=every;c.score+=pts;c.bites++;a.obj.left--;grow(c,cake?TUNE.cakeGrow:TUNE.biteGrow);ev('bite',c,'+'+pts,{cake});
       // 食べすぎると、げっぷが勝手に出る
       if(c.size>1.6&&R()<TUNE.burpChance*(c.size-1.4))shout(c,'burp',true);
-      if(a.obj.left<=0){c.act=null;ev('empty',c,'');}}return;}
+      if(a.obj.left<=0){c.act=null;ev('empty',c,'');if(a.obj.isFeast){const f=a.obj;feasts.splice(feasts.indexOf(f),1);carve(f.tx,f.ty,f.tx+1,f.ty+1,0);calcNear();feastVerN++;feastWait.push(TUNE.cakeBack);}}}
+      if(a.obj.isFeast)feastVerN++;return;}
+    if(a.type==='snatch'){const n=a.obj;if((a.wig?!n.hair:!n.plate)||n.caught>0||dist(c,n)-c.r-n.r>40){c.act=null;return;}}
     if(a.type==='steal'&&a.obj.taken){c.act=null;return;}
     // 大きいお宝を盗んでいると、物音が出る
     if(a.type==='steal'&&a.obj.pts>=TUNE.noisyPts){a.noise=(a.noise||0)+dt;if(a.noise>=TUNE.noiseEvery){a.noise=0;ev('noise',c,'ガタン');
       alertButlers(c.x,c.y);}}
     if(a.type==='deface'&&!a.obj.isWall&&a.obj.defaced){c.act=null;return;}
     if(a.t>=a.dur){c.act=null;
-      if(a.type==='steal'){const it=a.obj;it.taken=true;freeItem(it);items.splice(items.indexOf(it),1);itemsVerN++;respawns.push(it.fixed?{t:60,kind:it.kind,fixed:it.fixed}:{t:rr(15,25),from:roomAt(it.x,it.y)});c.score+=it.pts;c.steals++;c.stolePts+=it.pts;grow(c,it.grow);ev('steal',c,it.name+'をいただいた +'+it.pts,{pts:it.pts});}
+      if(a.type==='snatch'&&a.wig){const n=a.obj;n.hair=false;c.score+=TUNE.wigPts;c.steals++;c.stolePts+=TUNE.wigPts;grow(c,.05);ev('wig',c,'+'+TUNE.wigPts,{victim:n.id});n.shoutAt=S.time;ev('shout',n,'',{kind:'angry',x:n.x,y:n.y});alertButlers(n.x,n.y);n.act={type:'look',t:0,dur:1.5,base:Math.atan2(c.y-n.y,c.x-n.x)};}
+      else if(a.type==='snatch'){const n=a.obj;n.plate=false;c.score+=TUNE.snatchPts;c.bites++;grow(c,TUNE.snatchGrow);ev('snatch',c,'+'+TUNE.snatchPts,{victim:n.id});n.shoutAt=S.time;
+        // 取られた客は怒って叫ぶ。近くの執事が寄ってくる
+        ev('shout',n,'',{kind:'angry',x:n.x,y:n.y});alertButlers(n.x,n.y);n.act={type:'look',t:0,dur:1.5,base:Math.atan2(c.y-n.y,c.x-n.x)};
+        if(c.size>1.6&&R()<TUNE.burpChance*2*(c.size-1.4))shout(c,'burp',true);}
+      else if(a.type==='steal'){const it=a.obj;it.taken=true;freeItem(it);items.splice(items.indexOf(it),1);itemsVerN++;respawns.push(it.fixed?{t:60,kind:it.kind,fixed:it.fixed}:{t:rr(15,25),from:roomAt(it.x,it.y)});c.score+=it.pts;c.steals++;c.stolePts+=it.pts;grow(c,it.grow);ev('steal',c,it.name+'をいただいた +'+it.pts,{pts:it.pts});}
       else if(a.type==='deface'&&a.obj.isWall){if(marks.length>=TUNE.maxMarks)marks.shift();const o=a.obj;marks.push({id:++markId,x:o.x,y:o.y,nx:o.nx,ny:o.ny,k:Math.floor(R()*4),noticed:false,cleanT:0});S.marksVer++;c.score+=TUNE.wallPts;c.defaces++;ev('deface',c,'落書きした +'+TUNE.wallPts);}
       else if(a.type==='deface'){a.obj.defaced=true;a.obj.noticed=false;c.score+=TUNE.defacePts;c.defaces++;ev('deface',c,'落書きした +'+TUNE.defacePts);}
       else if(a.type==='serve'){}
     }}
-  function photo(c){c.flash=0.35;c.cool=1.2;let got=0;
-    for(const o of chars){if(o===c||o.caught>0||!isMischief(o))continue;if(o.act.snapped[c.id])continue;const d=dist(c,o);if(d>TUNE.photoRange+o.r)continue;if(d>c.r+o.r+20&&angDiff(Math.atan2(o.y-c.y,o.x-c.x),c.face)>0.9)continue;if(!los(c.x,c.y,o.x,o.y))continue;o.act.snapped[c.id]=1;got++;}
-    if(got){c.score+=TUNE.photoPts*got;c.photos+=got;ev('photo',c,'決定的瞬間 +'+TUNE.photoPts*got,{got});}else ev('photo0',c,'何も写らなかった');
+  function photo(c){c.flash=0.35;c.cool=TUNE.photoCool;let pts=0;const what=[];
+    for(const o of chars){if(o===c||o.caught>0)continue;const d=dist(c,o);if(d>TUNE.photoRange+o.r)continue;if(d>c.r+o.r+20&&angDiff(Math.atan2(o.y-c.y,o.x-c.x),c.face)>0.9)continue;if(!los(c.x,c.y,o.x,o.y))continue;
+      o.snapBy=o.snapBy||{};if(S.time-(o.snapBy[c.id]||-99)<TUNE.snapGap)continue;
+      let p=0;if(isMischief(o)&&!o.act.snapped[c.id]){p+=TUNE.photoPts;o.act.snapped[c.id]=1;what.push('mis');}
+      if(o.down>0){p+=o.kind==='butler'?TUNE.photoButlerDown:TUNE.photoDown;what.push('down');}
+      if(S.time-(o.shoutAt||-99)<1.5){p+=TUNE.photoShout;what.push('shout');}
+      if(o.size>2.5){p+=TUNE.photoFat;what.push('fat');}
+      if(o.kind==='npc'&&!o.hair){p+=TUNE.photoBald;what.push('bald');}
+      if(p>0){o.snapBy[c.id]=S.time;pts+=p;}}
+    if(pts){c.score+=pts;c.photos++;}
+    ev('photo',c,'+'+pts,{pts,what});
     for(const b of butlers)if(!b.human&&canSee(b,c.x,c.y,c.r)){c.susp+=TUNE.suspFlash;b.mem[c.id]={t:S.time,x:c.x,y:c.y};}
   }
   // 物音がした場所へ、近くの執事が見に行く
   function alertButlers(x,y){for(const b of butlers){if(b.human||Math.hypot(b.x-x,b.y-y)>TUNE.noiseRange)continue;if(b.brain.state==='chase'&&b.brain.chase!=null)continue;b.act=null;b.face=Math.atan2(y-b.y,x-b.x);if(goTo(b,x+rr(-50,50),y+rr(-50,50)))b.brain.task={type:'noise'};}}
   // でかい声（げっぷ・叫び声）：まわりの客も執事も、声のした方を見に集まる
-  function shout(c,kind,forced){if(!forced)c.tcool=TUNE.shoutCool;c.throws=(c.throws||0)+1;
+  function shout(c,kind,forced){if(!forced)c.tcool=TUNE.shoutCool;c.shoutAt=S.time;c.throws=(c.throws||0)+1;
     ev('shout',c,'',{kind:kind||(R()<.5?'burp':'scream'),x:c.x,y:c.y});
     alertButlers(c.x,c.y);
     for(const n of npcs){if(n.caught>0||n.down>0)continue;const d=Math.hypot(n.x-c.x,n.y-c.y);if(d>TUNE.shoutRange||d<10)continue;if(!los(n.x,n.y,c.x,c.y)&&d>250)continue;
@@ -237,15 +264,15 @@ function createGame(opts){
   }
 
   function chooseTarget(c){
-    if(c.role==='gourmand'){let best=null,bd=1e9;for(const p of platters){if(p.left<=0)continue;const d=dist(c,p)+rr(0,300);if(d<bd){bd=d;best=p;}}return best;}
+    if(c.role==='gourmand'){let best=null,bd=1e9;for(const n of npcs){if(!n.plate||n.caught>0)continue;const d=dist(c,n)+rr(0,200);if(d<bd){bd=d;best=n;}}for(const f of feasts){const d=dist(c,f)*.8+rr(0,300);if(d<bd){bd=d;best=f;}}return best;}
     if(c.role==='thief'){let best=null,bv=-1;for(const it of items){if(it.taken||busyObj(it,c))continue;const v=it.pts*c.greed/(dist(c,it)+400)+rr(0,0.05);if(v>bv){bv=v;best=it;}}return best;}
     if(c.role==='vandal'){let best=null,bd=1e9;for(const p of portraits){if(p.defaced||busyObj(p,c))continue;const d=dist(c,p)+rr(0,250);if(d<bd){bd=d;best=p;}}
       if(!best||R()<0.45){for(let k=0;k<12;k++){const q=wallFaces[Math.floor(R()*wallFaces.length)];if(Math.hypot(q.x-c.x,q.y-c.y)>700)continue;const s=wallSpot(q);if(s){s.stand=q;return s;}}}return best;}
   }
-  function approach(c,t){if(t.isWall)return{x:t.stand.x,y:t.stand.y};if(c.role==='gourmand'){const a=Math.atan2(c.y-t.y,c.x-t.x);return{x:t.x+Math.cos(a)*(c.r+28),y:t.y+Math.sin(a)*(c.r+28)};}if(c.role==='vandal')return{x:t.x,y:t.y-t.wall*(c.r+12)};
+  function approach(c,t){if(t.isWall)return{x:t.stand.x,y:t.stand.y};if(c.role==='gourmand'){const a=Math.atan2(c.y-t.y,c.x-t.x),k=t.isFeast?T*1.1+c.r+6:t.r+c.r+12;return{x:t.x+Math.cos(a)*k,y:t.y+Math.sin(a)*k};}if(c.role==='vandal')return{x:t.x,y:t.y-t.wall*(c.r+12)};
     const pts=[[0,1],[0,-1],[1,0],[-1,0]];for(const [ax,ay] of pts){const x=t.x+ax*(t.w/2+c.r+8),y=t.y+ay*(t.h/2+c.r+8);if(walkable(x,y))return{x,y};}return{x:t.x,y:t.y+t.h/2+c.r+8};}
-  function valid(c,t){if(!t)return false;if(c.role==='gourmand')return t.left>0;if(t.isWall)return !marks.some(m=>Math.hypot(m.x-t.x,m.y-t.y)<55);if(c.role==='thief')return!t.taken&&items.includes(t)&&!busyObj(t,c);if(c.role==='vandal')return!t.defaced&&!busyObj(t,c);return true;}
-  function inReach(c,t){if(t.isWall)return Math.hypot(c.x-t.stand.x,c.y-t.stand.y)<14;if(c.role==='thief')return rectDist(c,t)<c.r+28;if(c.role==='gourmand')return dist(c,t)<c.r+44;return dist(c,t)<c.r+34;}
+  function valid(c,t){if(!t)return false;if(c.role==='thief'&&t.kind==='npc')return t.hair&&t.caught<=0;if(c.role==='gourmand')return t.isFeast?feasts.includes(t)&&t.left>0:t.plate&&t.caught<=0;if(t.isWall)return !marks.some(m=>Math.hypot(m.x-t.x,m.y-t.y)<55);if(c.role==='thief')return!t.taken&&items.includes(t)&&!busyObj(t,c);if(c.role==='vandal')return!t.defaced&&!busyObj(t,c);return true;}
+  function inReach(c,t){if(t.isWall)return Math.hypot(c.x-t.stand.x,c.y-t.stand.y)<14;if(c.role==='thief')return rectDist(c,t)<c.r+28;if(c.role==='gourmand')return t.isFeast?rectDist(c,t)<c.r+28:dist(c,t)-c.r-t.r<24;return dist(c,t)<c.r+34;}
   function blend(c,t){c.brain.state='blend';c.brain.t=t;}
 
   function botStep(c,dt){const B=c.brain;B.t-=dt;
@@ -258,9 +285,10 @@ function createGame(opts){
       c.moving=0;return;}
     if(B.state==='blend'){if(B.t>0){npcStep(c,dt,c.nb);return;}B.state='plan';}
     if(B.state==='plan'){const t=chooseTarget(c);if(!t){blend(c,rr(3,6));return;}B.target=t;const p=approach(c,t);if(!goTo(c,p.x,p.y)){blend(c,2);return;}B.state='goto';B.wait=0;return;}
-    if(B.state==='goto'){if(!valid(c,B.target)){B.state='plan';return;}if(inReach(c,B.target)&&(!c.path||c.pi>=c.path.length-1)){c.path=null;B.state='wait';return;}const r=follow(c,dt,TUNE.walk);if(r==='stuck')B.state='plan';else if(r==='done'){if(inReach(c,B.target))B.state='wait';else B.state='plan';}return;}
-    if(B.state==='wait'){if(!valid(c,B.target)){B.state='plan';return;}c.moving=0;B.wait+=dt;
-      if(!danger(c,true)||(c.role==='gourmand'&&R()<dt*0.5)){startMischief(c,B.target);B.eatT=rr(4,13);B.state='after';return;}
+    if(B.state==='goto'){if(!valid(c,B.target)){B.state='plan';return;}
+      if(B.target.kind==='npc'){B.rep=(B.rep||0)-dt;if(B.rep<=0){B.rep=.6;const p=approach(c,B.target);goTo(c,p.x,p.y);}}if(inReach(c,B.target)&&(!c.path||c.pi>=c.path.length-1)){c.path=null;B.state='wait';return;}const r=follow(c,dt,TUNE.walk);if(r==='stuck')B.state='plan';else if(r==='done'){if(inReach(c,B.target))B.state='wait';else B.state='plan';}return;}
+    if(B.state==='wait'){if(!valid(c,B.target)){B.state='plan';return;}if(c.role==='gourmand'&&B.target.kind==='npc'&&!inReach(c,B.target)){B.state='goto';return;}c.moving=0;B.wait+=dt;
+      if(!danger(c,true)||(c.role==='gourmand'&&B.target.isFeast&&R()<dt*0.5)){if(c.role==='gourmand'&&B.target.kind==='npc'&&!inReach(c,B.target)){B.state='goto';return;}startMischief(c,B.target);B.eatT=rr(4,13);B.state='after';return;}
       if(B.wait>7)blend(c,rr(2,5));return;}
     if(B.state==='after'){blend(c,rr(3,7));}
   }
@@ -273,7 +301,7 @@ function createGame(opts){
       B.repT-=dt;if(B.repT<=0||!c.path){goTo(c,t.x,t.y);B.repT=0.6;}follow(c,dt,TUNE.walk);return;}
     npcStep(c,dt,c.nb);
   }
-  function nearestMis(c,range){let best=null,bd=1e9;for(const o of chars){if(o===c||o.caught>0||!isMischief(o)||o.act.snapped[c.id])continue;const d=dist(c,o);if(d<range&&d<bd&&los(c.x,c.y,o.x,o.y)){bd=d;best=o;}}return best;}
+  function nearestMis(c,range){let best=null,bd=1e9;for(const o of chars){if(o===c||o.caught>0)continue;const funny=(isMischief(o)&&!o.act.snapped[c.id])||o.down>0||S.time-(o.shoutAt||-99)<1.2;if(!funny||S.time-((o.snapBy||{})[c.id]||-99)<TUNE.snapGap)continue;const d=dist(c,o);if(d<range&&d<bd&&los(c.x,c.y,o.x,o.y)){bd=d;best=o;}}return best;}
 
   // 見回りは部屋ごとに均等。いま居る部屋とほかの執事の居る部屋は避ける
   const PATROL=ROOMS.filter(r=>r.id!=='entrance');
@@ -314,7 +342,7 @@ function createGame(opts){
         if(!canSee(b,c.x,c.y,c.r))continue;
         b.mem[c.id]={t:S.time,x:c.x,y:c.y};
         let add=0;const a=c.act;
-        if(isMischief(c))add+=a.type==='gulp'?TUNE.suspEat:a.type==='steal'?TUNE.suspSteal:TUNE.suspDeface;
+        if(isMischief(c))add+=a.type==='gulp'?TUNE.suspEat:a.type==='steal'?TUNE.suspSteal:a.type==='snatch'?TUNE.suspSnatch:TUNE.suspDeface;
         if(c.size>TUNE.bigSize)add+=Math.min(TUNE.suspBigMax,TUNE.suspBig*(c.size-TUNE.bigSize));
         if(c.moving>TUNE.walk*1.25)add+=TUNE.suspRun;
         if(add>0)c.susp+=add*dt;
@@ -338,6 +366,8 @@ function createGame(opts){
     if(c.role==='butler')serveTouch(c);
   }
 
+  for(let k=0;k<TUNE.feasts;k++)spawnFeast();
+  for(const n of npcs){n.plate=R()<TUNE.plateShare;n.hair=true;}
   // ボットの性格
   for(const c of players){c.nerve=rr(3,6);c.greed=rr(0.8,1.3);c.aware=opts.aware!=null?opts.aware:rr(0.7,0.9);c.brain={state:'blend',t:rr(2,6),repT:0};}
 
@@ -348,8 +378,10 @@ function createGame(opts){
       if(r.fixed){const [x,y,w,h]=r.fixed;let ok=true;for(const c of chars)if(c.caught<=0&&c.x>x*T-20&&c.x<(x+w)*T+20&&c.y>y*T-20&&c.y<(y+h)*T+20)ok=false;if(!ok){r.t=2;continue;}spawnItem(r.kind,x,y,w,h,r.fixed);}
       else{const cand=SPOTS.filter(s=>spotFree(s)&&roomAt((s[0]+.5)*T,(s[1]+.5)*T)!==r.from&&!chars.some(c=>c.caught<=0&&Math.hypot(c.x-(s[0]+.5)*T,c.y-(s[1]+.5)*T)<45));if(!cand.length){r.t=2;continue;}const [x,y]=pick(cand);spawnItem(smallKind(),x,y);}
       calcNear();respawns.splice(i,1);}
-    // 空になったテーブルの代わりに、別のテーブルに料理を出す
-    S.foodT=(S.foodT||0)-dt;if(S.foodT<=0){S.foodT=rr(4,7);const full=platters.filter(p=>p.left>0).length;if(full<Math.ceil(platters.length*.55)){const empty=platters.filter(p=>p.left<=0&&!chars.some(c=>c.act&&c.act.obj===p));if(empty.length)pick(empty).left=Math.floor(rr(9,15));}}
+    // ごちそう：食べきられたら、少しして別の場所に出す
+    for(let i=feastWait.length-1;i>=0;i--){feastWait[i]-=dt;if(feastWait[i]<=0){feastWait.splice(i,1);spawnFeast();}}
+    // 皿を持った客を、いつも全体の何割かに保つ（給仕が配る）
+    S.plateT=(S.plateT||0)-dt;if(S.plateT<=0){S.plateT=rr(2,4);const n=npcs.filter(n=>n.plate).length;if(n<npcs.length*TUNE.plateShare){const c=npcs.filter(n=>!n.plate&&n.caught<=0);if(c.length)pick(c).plate=true;}}
   }
   function step(dt,inputs){
     if(inputs&&S.human&&!inputs[S.human.id]&&('mx' in inputs||'actHeld' in inputs||'actPressed' in inputs))inputs={[S.human.id]:inputs};

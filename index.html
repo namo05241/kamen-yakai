@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>仮面の夜会</title>
+<title>会食シミュレーター</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@500;800&display=swap">
@@ -56,6 +56,10 @@ body:not(.playing) .hud{display:none!important}
 #prompt b{color:var(--gold);font-weight:800}
 #warn{top:calc(50% + 40px);left:50%;transform:translateX(-50%);font-size:22px;color:var(--red);animation:pulse .5s ease-in-out infinite alternate}
 @keyframes pulse{to{transform:translateX(-50%) scale(1.12)}}
+#cool{bottom:18px;left:50%;transform:translateX(-50%);display:flex;gap:22px;font-size:17px;-webkit-text-stroke:4px var(--line)}
+#cool kbd{font:inherit;color:var(--gold);margin-right:6px}
+#cool .wait{opacity:.45}
+#hGoal{color:var(--red)!important;font-size:22px!important}
 #lockHint{bottom:24%;left:50%;transform:translateX(-50%);font-size:20px}
 #flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none}
 /* 画面の共通 */
@@ -68,7 +72,7 @@ body:not(.playing) .hud{display:none!important}
 /* ホーム */
 .logo{position:absolute;left:max(4vw,24px);top:14vh;transform:rotate(-4deg);transform-origin:left center;pointer-events:none}
 .logo .mk svg{display:block;width:clamp(120px,13vw,180px);margin:0 0 -14px 14px;filter:drop-shadow(0 6px 0 var(--line))}
-.lt{position:relative;font-family:var(--disp);font-size:clamp(56px,8.6vw,124px);line-height:1.15;white-space:nowrap}
+.lt{position:relative;font-family:var(--disp);font-size:clamp(44px,6.2vw,96px);line-height:1.15;white-space:nowrap}
 .lt span{display:block}
 .lt .back{position:absolute;inset:0;color:var(--line);-webkit-text-stroke:14px var(--line);transform:translateY(10px)}
 .lt .mid{position:absolute;inset:0;color:var(--line);-webkit-text-stroke:10px var(--line)}
@@ -147,12 +151,13 @@ body:not(.playing) .hud{display:none!important}
 <svg class="hud" id="ring" viewBox="0 0 60 60" hidden><circle cx="30" cy="30" r="24" fill="none" stroke="rgba(26,13,18,.7)" stroke-width="9"/><circle id="ringArc" cx="30" cy="30" r="24" fill="none" stroke="#ffc93a" stroke-width="6" stroke-linecap="round" stroke-dasharray="151" stroke-dashoffset="151" transform="rotate(-90 30 30)"/></svg>
 <div class="hud o" id="prompt" hidden></div>
 <div class="hud o" id="warn" hidden></div>
+<div class="hud o" id="cool"></div>
 <div class="hud o" id="lockHint" hidden>クリックしてはじめる</div>
 
 <section class="scr" id="mTitle">
   <button class="badge tl" id="badge"><span class="ava" data-icon="mask"></span><span><span class="bname" id="badgeName"></span><br><span class="bedit">名前を変える</span></span></button>
   <button class="ibtn tr" id="bSettings" aria-label="設定" data-icon="gear"></button>
-  <div class="logo"><div class="mk" data-icon="masklogo"></div><div class="lt"><span class="back">仮面の夜会</span><span class="mid">仮面の夜会</span><span class="front">仮面の夜会</span></div></div>
+  <div class="logo"><div class="mk" data-icon="masklogo"></div><div class="lt"><span class="back">会食シミュレーター</span><span class="mid">会食シミュレーター</span><span class="front">会食シミュレーター</span></div></div>
   <div class="br">
     <button class="btn main" id="bHost">部屋を作る</button>
     <button class="btn" id="bJoin">部屋に入る</button>
@@ -183,7 +188,7 @@ body:not(.playing) .hud{display:none!important}
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/utils/SkeletonUtils.js"></script>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script src="logic.js"></script>
-<script src="game3d.js"></script>
+<script src="dinner.js"></script>
+<script src="dinner3d.js"></script>
 </body>
 </html>
