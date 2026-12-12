@@ -13,11 +13,25 @@ const SLOT_ROLE = ['gourmand', 'thief', 'vandal', 'paparazzi', 'butler', 'butler
 const ACT = { '': 0, nibble: 1, view: 2, chat: 3, gulp: 4, gulp2: 5, steal: 6, deface: 7, serve: 8, look: 9 };
 const PX = 40; // 1 マス = 1 m
 const mul32 = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const settings = { vol: 60, sens: 100 };
 const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+
+// ---------- アイコン（手書きの SVG） ----------
+const ICON = {
+  mask: '<svg viewBox="0 0 64 40"><path d="M4 8 Q32 0 60 8 Q62 30 44 34 Q36 35 32 28 Q28 35 20 34 Q2 30 4 8Z" fill="#fff8ec" stroke="#1a0d12" stroke-width="4"/><ellipse cx="19" cy="17" rx="7" ry="5" fill="#1a0d12"/><ellipse cx="45" cy="17" rx="7" ry="5" fill="#1a0d12"/></svg>',
+  masklogo: '<svg viewBox="0 0 130 74"><path d="M116 16 Q132 -4 126 30" fill="#e8433c" stroke="#1a0d12" stroke-width="5" stroke-linejoin="round"/><path d="M8 16 Q62 0 116 16 Q120 58 86 64 Q70 66 62 50 Q54 66 38 64 Q4 58 8 16Z" fill="#fff8ec" stroke="#1a0d12" stroke-width="6" stroke-linejoin="round"/><path d="M15 21 Q62 8 109 21" fill="none" stroke="#ffc93a" stroke-width="5" stroke-linecap="round"/><ellipse cx="37" cy="35" rx="13" ry="9" fill="#1a0d12"/><ellipse cx="87" cy="35" rx="13" ry="9" fill="#1a0d12"/></svg>',
+  gear: '<svg viewBox="0 0 24 24"><path fill="#1a0d12" d="M12 8.5a3.5 3.5 0 100 7 3.5 3.5 0 000-7zm9 4.6v-2.2l-2.3-.6a7 7 0 00-.7-1.6l1.2-2-1.6-1.6-2 1.2a7 7 0 00-1.6-.7L13.1 3h-2.2l-.6 2.3a7 7 0 00-1.6.7l-2-1.2-1.6 1.6 1.2 2a7 7 0 00-.7 1.6L3 10.9v2.2l2.3.6c.2.6.4 1.1.7 1.6l-1.2 2 1.6 1.6 2-1.2c.5.3 1 .5 1.6.7l.6 2.3h2.2l.6-2.3c.6-.2 1.1-.4 1.6-.7l2 1.2 1.6-1.6-1.2-2c.3-.5.5-1 .7-1.6z"/></svg>',
+  gourmand: '<svg viewBox="0 0 64 64"><path d="M40 6c11 0 18 9 15 19-2 10-13 15-21 12L22 49a7 7 0 11-9-8l12-12C22 21 29 6 40 6z" fill="#d9813a" stroke="#1a0d12" stroke-width="4" stroke-linejoin="round"/><path d="M38 14c5 0 9 3 9 8" fill="none" stroke="#f3b36b" stroke-width="4" stroke-linecap="round"/><circle cx="12" cy="52" r="6" fill="#fff8ec" stroke="#1a0d12" stroke-width="4"/></svg>',
+  thief: '<svg viewBox="0 0 64 64"><path d="M12 24 L23 10 H41 L52 24 L32 56Z" fill="#6fe0ff" stroke="#1a0d12" stroke-width="4" stroke-linejoin="round"/><path d="M12 24H52M23 10L32 24L41 10M22 24L32 56L42 24" fill="none" stroke="#1a0d12" stroke-width="3" stroke-linejoin="round"/><path d="M26 14l-3 6" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>',
+  vandal: '<svg viewBox="0 0 64 64"><path d="M42 4l14 14-26 26H16V30z" fill="#ffc93a" stroke="#1a0d12" stroke-width="4" stroke-linejoin="round"/><path d="M16 30l14 14" stroke="#1a0d12" stroke-width="4"/><path d="M4 50c6 8 15 6 21 0 2-2 5-2 7 0 6 6 15 8 21 0-2 9-13 13-21 7-2-2-5-2-7 0-8 6-19 2-21-7z" fill="#1a0d12"/></svg>',
+  paparazzi: '<svg viewBox="0 0 64 64"><path d="M22 18l4-8h12l4 8" fill="#4a4550" stroke="#1a0d12" stroke-width="4" stroke-linejoin="round"/><rect x="5" y="18" width="54" height="36" rx="7" fill="#4a4550" stroke="#1a0d12" stroke-width="4"/><circle cx="32" cy="36" r="12" fill="#9fd3ff" stroke="#1a0d12" stroke-width="4"/><circle cx="28" cy="32" r="3" fill="#fff"/><rect x="46" y="23" width="8" height="5" rx="1" fill="#ffc93a"/></svg>',
+  butler: '<svg viewBox="0 0 64 64"><path d="M11 44a21 21 0 0142 0z" fill="#ffc93a" stroke="#1a0d12" stroke-width="4" stroke-linejoin="round"/><path d="M20 36a13 13 0 018-9" fill="none" stroke="#fff3c0" stroke-width="4" stroke-linecap="round"/><rect x="5" y="44" width="54" height="9" rx="3" fill="#c9a043" stroke="#1a0d12" stroke-width="4"/><circle cx="32" cy="19" r="5" fill="#1a0d12"/></svg>'
+};
+document.querySelectorAll('[data-icon]').forEach(el => { el.innerHTML = ICON[el.dataset.icon] || ''; });
 
 // ---------- 音（試作用の合成音） ----------
 let AC = null, master = null;
-function initAudio() { if (AC) return; try { AC = new (window.AudioContext || window.webkitAudioContext)(); master = AC.createGain(); master.gain.value = 0.5; master.connect(AC.destination); } catch (e) { AC = null; } }
+function initAudio() { if (AC) return; try { AC = new (window.AudioContext || window.webkitAudioContext)(); master = AC.createGain(); master.gain.value = settings.vol / 100 * 0.8; master.connect(AC.destination); } catch (e) { AC = null; } }
 function noise(dur, f, q, vol, type) { if (!AC) return; const t = AC.currentTime; const b = AC.createBuffer(1, Math.ceil(AC.sampleRate * dur), AC.sampleRate); const d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length); const s = AC.createBufferSource(); s.buffer = b; const fl = AC.createBiquadFilter(); fl.type = type || 'bandpass'; fl.frequency.value = f * (0.9 + Math.random() * 0.2); fl.Q.value = q; const g = AC.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur); s.connect(fl); fl.connect(g); g.connect(master); s.start(t); }
 function tone(f0, f1, dur, vol, type) { if (!AC) return; const t = AC.currentTime; const o = AC.createOscillator(); o.type = type || 'triangle'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur); const g = AC.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.05); }
 const SFX = {
@@ -152,6 +166,7 @@ async function loadModels() {
     MODELS[k] = { scene: base.scene, scale: 1.55 / hgt, minY, idle: base.animations[0], walk: walk && walk.animations[0], run: run && run.animations[0] };
   }
   for (const v of vis.values()) rebuildFigure(v);
+  buildHero(); if (mode === 'lobby') renderLobby(lobbyNow);
 }
 // 骨入りモデルがまだ無い時の、箱と球で作った人形
 function primitiveFigure(kind) {
@@ -192,7 +207,7 @@ function setOwnFade(v, a) {
     for (const m of [].concat(o.material)) { m.transparent = a < 1; m.opacity = a; m.depthWrite = a >= 1; } });
 }
 function rebuildFigure(v) { if (v.fig) v.body.remove(v.fig.obj); v.fig = modelFigure(v.kind) || primitiveFigure(v.kind); v.body.add(v.fig.obj); }
-function textSprite(text, color, size) { const c = document.createElement('canvas'); c.width = 256; c.height = 96; const g = c.getContext('2d'); g.font = '900 64px ' + getComputedStyle(document.body).fontFamily; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 12; g.strokeStyle = '#140c10'; g.strokeText(text, 128, 50); g.fillStyle = color; g.fillText(text, 128, 50); const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true })); s.scale.set(size * 2.67, size, 1); s.renderOrder = 10; return s; }
+function textSprite(text, color, size) { const ff = '800 64px ' + getComputedStyle(document.body).fontFamily; const m = document.createElement('canvas').getContext('2d'); m.font = ff; const w = Math.max(96, Math.ceil(m.measureText(text).width + 40)); const c = document.createElement('canvas'); c.width = w; c.height = 96; const g = c.getContext('2d'); g.font = ff; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 12; g.strokeStyle = '#1a0d12'; g.strokeText(text, w / 2, 50); g.fillStyle = color; g.fillText(text, w / 2, 50); const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true })); s.scale.set(size * w / 96, size, 1); s.renderOrder = 10; return s; }
 const bang = textSprite('！', '#ff5a4e', .7);
 
 // ---------- 粒 ----------
@@ -215,11 +230,23 @@ let yaw = 0, pitch = 0.32, locked = false;
 const keys = {}; let actCount = 0, throwCount = 0;
 const remote = new Map(); // slot → {inp, ac, tc}
 
-const myName = () => ($('nameIn').value.trim() || 'ゲスト').slice(0, 10);
-$('nameIn').value = store.get('ky-name') || ('ゲスト' + Math.floor(100 + Math.random() * 900));
-$('nameIn').addEventListener('change', () => store.set('ky-name', $('nameIn').value.trim()));
+let playerName = store.get('ky-name') || ('ゲスト' + Math.floor(100 + Math.random() * 900));
+const myName = () => playerName;
+function setName(n) { playerName = (String(n).trim() || playerName).slice(0, 10); store.set('ky-name', playerName); $('badgeName').textContent = playerName; }
+setName(playerName);
+settings.vol = +(store.get('ky-vol') || 60); settings.sens = +(store.get('ky-sens') || 100);
+function openModal(id) { for (const m of ['mName', 'mJoin', 'mSet']) $(m).hidden = m !== id; }
+function closeModal() { for (const m of ['mName', 'mJoin', 'mSet']) $(m).hidden = true; }
+$('badge').onclick = () => { $('nameIn').value = playerName; openModal('mName'); $('nameIn').focus(); $('nameIn').select(); };
+$('bNameOk').onclick = () => { setName($('nameIn').value); closeModal(); };
+$('bNameCancel').onclick = closeModal;
+$('nameIn').addEventListener('keydown', e => { if (e.key === 'Enter') $('bNameOk').onclick(); if (e.key === 'Escape') closeModal(); });
+$('bSettings').onclick = () => { $('sVol').value = settings.vol; $('sSens').value = settings.sens; openModal('mSet'); };
+$('sVol').oninput = () => { settings.vol = +$('sVol').value; store.set('ky-vol', settings.vol); if (master) master.gain.value = settings.vol / 100 * 0.8; };
+$('sSens').oninput = () => { settings.sens = +$('sSens').value; store.set('ky-sens', settings.sens); };
+$('bSetOk').onclick = closeModal;
 
-function show(id) { for (const s of ['mTitle', 'mJoin', 'mLobby', 'roulette', 'result']) $(s).hidden = s !== id; document.body.classList.toggle('playing', id === null); }
+function show(id) { closeModal(); for (const s of ['mTitle', 'mLobby', 'roulette', 'result']) $(s).hidden = s !== id; document.body.classList.toggle('playing', id === null); }
 
 // ---------- 入力 ----------
 addEventListener('keydown', e => {
@@ -231,7 +258,7 @@ addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 canvas.addEventListener('click', () => { if (mode === 'play' && !locked && canvas.requestPointerLock) { try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (e) {} } else if (mode === 'play' && locked) actCount += (me.role === 'paparazzi' || me.role === 'butler') ? 1 : 0; });
 document.addEventListener('pointerlockchange', () => { locked = document.pointerLockElement === canvas; });
-addEventListener('mousemove', e => { if (!locked) return; yaw -= e.movementX * 0.0026; pitch = Math.max(-0.15, Math.min(1.0, pitch + e.movementY * 0.0022)); });
+addEventListener('mousemove', e => { if (!locked) return; const k = settings.sens / 100; yaw -= e.movementX * 0.0026 * k; pitch = Math.max(-0.15, Math.min(1.0, pitch + e.movementY * 0.0022 * k)); });
 function myInput() {
   let f = 0, s = 0; if (keys.KeyW || keys.ArrowUp) f += 1; if (keys.KeyS || keys.ArrowDown) f -= 1; if (keys.KeyD || keys.ArrowRight) s += 1; if (keys.KeyA || keys.ArrowLeft) s -= 1;
   if (!locked) { if (keys.KeyQ) yaw += 0.04; }
@@ -245,15 +272,26 @@ function myInput() {
 const CODE_CH = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 const pid = code => 'kamenyakai-' + code;
 function lobbyList() { const list = [{ name: myName(), host: true }]; for (const c of conns.values()) if (c.name) list.push({ name: c.name }); return list; }
-function renderLobby(list) { $('lList').innerHTML = ''; list.forEach(p => { const d = document.createElement('div'); d.textContent = p.name + (p.host ? '（ホスト）' : ''); $('lList').appendChild(d); }); }
+const lobbyGroup = new THREE.Group(); scene.add(lobbyGroup); let lobbyFigs = [], lobbyNow = [];
+function renderLobby(list) {
+  lobbyNow = list; $('lCount').textContent = list.length + ' / 6人';
+  while (lobbyGroup.children.length) lobbyGroup.remove(lobbyGroup.children[0]); lobbyFigs = [];
+  const n = list.length;
+  list.forEach((p, i) => { const f = modelFigure('guest') || primitiveFigure('guest'); idlePose(f); const g = new THREE.Group(); g.add(f.obj); g.position.set(31.5 + (i - (n - 1) / 2) * 1.5, 0, 34.4);
+    const tag = textSprite(p.name, p.host ? '#ffc93a' : '#fff8ec', .42); tag.position.y = 2.0; g.add(tag); lobbyGroup.add(g); lobbyFigs.push({ g, f, t: i * 1.3 }); });
+}
+function idlePose(f) { if (f.acts && f.acts.idle) { const a = f.acts.idle; a.reset(); a.time = a.getClip().duration * 0.25; a.timeScale = 0; a.play(); f.mixer.update(0); } }
+$('bCopy').onclick = () => { const c = $('lCode').textContent; const done = () => { $('bCopy').textContent = 'コピーした'; setTimeout(() => $('bCopy').textContent = '番号をコピー', 1500); };
+  try { navigator.clipboard.writeText(c).then(done, () => {}); } catch (e) {} };
 function broadcast(m) { for (const c of conns.values()) if (c.conn.open) { try { c.conn.send(m); } catch (e) {} } }
+function lobbyMsg(t) { $('lWait').hidden = false; $('lWait').textContent = t; }
 function hostRoom() {
-  initAudio(); isHost = true; solo = false; show('mLobby'); $('bStart').hidden = false; $('lCode').textContent = '----'; renderLobby(lobbyList());
-  if (!window.Peer) { $('lNote').textContent = '通信の部品が読み込めなかった。ひとりで練習なら遊べる。'; return; }
+  initAudio(); isHost = true; solo = false; mode = 'lobby'; show('mLobby'); $('bStart').hidden = false; $('lWait').hidden = true; $('lCode').textContent = '----'; renderLobby(lobbyList());
+  if (!window.Peer) { lobbyMsg('通信の部品が読み込めなかった。ひとりで練習なら遊べる'); return; }
   const code = Array.from({ length: 4 }, () => CODE_CH[Math.floor(Math.random() * CODE_CH.length)]).join('');
   peer = new Peer(pid(code));
   peer.on('open', () => { $('lCode').textContent = code; });
-  peer.on('error', e => { if (e.type === 'unavailable-id') { peer.destroy(); hostRoom(); } else $('lNote').textContent = 'つながらなかった（' + e.type + '）'; });
+  peer.on('error', e => { if (e.type === 'unavailable-id') { peer.destroy(); hostRoom(); } else lobbyMsg('つながらなかった（' + e.type + '）'); });
   peer.on('connection', conn => {
     const rec = { conn, name: null, slot: -1 }; conns.set(conn.peer, rec);
     conn.on('data', m => onHostData(rec, m));
@@ -273,20 +311,20 @@ function joinRoom() {
   peer.on('error', e => { $('joinErr').textContent = e.type === 'peer-unavailable' ? 'その番号の部屋が見つからない' : 'つながらなかった（' + e.type + '）'; });
   peer.on('open', () => {
     hostConn = peer.connect(pid(code), { reliable: true });
-    hostConn.on('open', () => { hostConn.send({ t: 'hello', name: myName() }); show('mLobby'); $('lCode').textContent = code; $('bStart').hidden = true; $('lNote').textContent = 'ホストがはじめるのを待っている'; });
+    hostConn.on('open', () => { hostConn.send({ t: 'hello', name: myName() }); mode = 'lobby'; show('mLobby'); $('lCode').textContent = code; $('bStart').hidden = true; lobbyMsg('ホストがはじめるのを待っている'); });
     hostConn.on('data', onClientData);
     hostConn.on('close', () => { if (mode !== 'title') { leave(); $('joinErr').textContent = ''; alertMsg('ホストとの接続が切れた'); } });
   });
 }
 function onClientData(m) {
-  if (m.t === 'lobby') { renderLobby(m.list); if (mode === 'result') {} }
+  if (m.t === 'lobby') { if (mode === 'result') { startAttract(); mode = 'lobby'; show('mLobby'); $('bStart').hidden = true; lobbyMsg('ホストがはじめるのを待っている'); } renderLobby(m.list); }
   else if (m.t === 'full') { leave(); alertMsg('部屋がいっぱいか、もう試合中だった'); }
   else if (m.t === 'go') { names = m.names; beginMatch(m.seed, m.slot); }
   else if (m.t === 's') { snapCount++; applySnap(m); }
   else if (m.t === 'end') showResult(m.rows);
 }
-function alertMsg(t) { show('mTitle'); const n = document.createElement('p'); n.className = 'note err'; n.textContent = t; $('mTitle').appendChild(n); setTimeout(() => n.remove(), 5000); }
-function leave() { if (worker) worker.postMessage({ t: 'stop' }); mode = 'title'; try { if (document.pointerLockElement) document.exitPointerLock(); } catch (e) {} if (peer) { try { peer.destroy(); } catch (e) {} } peer = null; hostConn = null; conns.clear(); G = null; show('mTitle'); clearChars(); startAttract(); }
+function alertMsg(t) { show('mTitle'); const n = document.createElement('div'); n.className = 'o'; n.style.cssText = 'position:absolute;left:50%;top:40%;transform:translateX(-50%);font-size:24px;color:var(--red)'; n.textContent = t; $('mTitle').appendChild(n); setTimeout(() => n.remove(), 5000); }
+function leave() { if (worker) worker.postMessage({ t: 'stop' }); mode = 'title'; try { if (document.pointerLockElement) document.exitPointerLock(); } catch (e) {} if (peer) { try { peer.destroy(); } catch (e) {} } peer = null; hostConn = null; conns.clear(); G = null; show('mTitle'); clearPodium(); clearChars(); startAttract(); }
 
 // ---------- 試合のはじまり ----------
 function hostStart(forceRole) {
@@ -323,7 +361,8 @@ function beginMatch(seed, slot, skipRoulette) {
   if (skipRoulette) { show(null); mode = 'play'; playStartAt = performance.now(); return; }
   mode = 'roulette'; show('roulette'); rouletteT = 0;
   const names5 = ['gourmand', 'thief', 'vandal', 'paparazzi', 'butler']; let i = 0; const steps = 18 + names5.indexOf(me.role);
-  const tick = () => { $('rName').textContent = ROLE[names5[i % 5]].name; SFX.tick(); if (i >= steps) { SFX.good(); setTimeout(() => { if (mode === 'roulette') { show(null); mode = 'play'; playStartAt = performance.now(); } }, 1100); return; } i++; const left = steps - i; setTimeout(tick, 60 + (left < 7 ? (7 - left) * 55 : 0)); };
+  const card = (r, fin) => { $('rIcon').innerHTML = ICON[r]; $('rName').textContent = ROLE[r].name; $('rGoal').textContent = fin ? ROLE[r].goal : ''; const c = $('rCard'); c.classList.remove('spin', 'land'); void c.offsetWidth; c.classList.add(fin ? 'land' : 'spin'); c.querySelector('.ttl').textContent = fin ? 'あなたの役' : '招待状'; };
+  const tick = () => { const fin = i >= steps; card(names5[i % 5], fin); SFX.tick(); if (fin) { SFX.good(); setTimeout(() => { if (mode === 'roulette') { show(null); mode = 'play'; playStartAt = performance.now(); } }, 1800); return; } i++; const left = steps - i; setTimeout(tick, 60 + (left < 7 ? (7 - left) * 60 : 0)); };
   tick();
 }
 function clearChars() { for (const v of vis.values()) scene.remove(v.g); vis.clear(); }
@@ -358,27 +397,47 @@ const throws = [];
 function throwFx(e) { const m = new THREE.Mesh(new THREE.CylinderGeometry(.05, .035, .18, 8), M.glass); scene.add(m); throws.push({ m, fx: e.fx / PX, fz: e.fy / PX, x: e.x / PX, z: e.y / PX, t: 0 }); }
 
 // ---------- 結果 ----------
+const podium = new THREE.Group(); scene.add(podium); let podiumFigs = [];
+function clearPodium() { while (podium.children.length) podium.remove(podium.children[0]); podiumFigs = []; }
+function buildPodium(rows) {
+  clearPodium();
+  const spots = [[30.4, .9, 0xffc93a], [28.9, .6, 0xd6d9e0], [31.9, .4, 0xd08a4a]];
+  rows.slice(0, 3).forEach((r, i) => { const [x, h, col] = spots[i];
+    const blk = new THREE.Mesh(new THREE.BoxGeometry(1.4, h, 1.2), new THREE.MeshLambertMaterial({ color: col })); blk.position.set(x, h / 2, 34.4); podium.add(blk);
+    const num = textSprite(String(i + 1), '#1a0d12', .5); num.position.set(x, h / 2, 35.05); podium.add(num);
+    const f = modelFigure(r.role === 'butler' ? 'butler' : 'guest') || primitiveFigure(r.role === 'butler' ? 'butler' : 'guest'); idlePose(f);
+    const g = new THREE.Group(); g.add(f.obj); g.position.set(x, h, 34.4); podium.add(g);
+    const tag = textSprite(r.name, r.slot === me.slot ? '#ffc93a' : '#fff8ec', .4); tag.position.y = 2.05; g.add(tag);
+    const rt = textSprite(ROLE[r.role].name, '#ff8f1f', .3); rt.position.y = 2.42; g.add(rt);
+    podiumFigs.push({ g, f, t: i, base: h, win: i === 0 }); });
+}
 function showResult(rows) {
   mode = 'result'; try { if (document.pointerLockElement) document.exitPointerLock(); } catch (e) {}
   show('result'); const rank = rows.findIndex(r => r.slot === me.slot) + 1;
   $('resTitle').textContent = rank === 1 ? 'あなたの勝ち！' : rank + '位';
   const box = $('resRows'); box.innerHTML = '';
-  const head = document.createElement('div'); head.className = 'rrow h'; head.innerHTML = '<span>順位</span><span>だれ</span><span>役</span><span>やったこと</span><span class="n">点</span>'; box.appendChild(head);
-  rows.forEach((r, i) => { const d = document.createElement('div'); d.className = 'rrow' + (r.slot === me.slot ? ' me' : ''); for (const [t, n] of [[i + 1, 0], [r.slot === me.slot ? r.name + '（あなた）' : r.name, 0], [ROLE[r.role].name, 0], [r.did, 0], [r.score, 1]]) { const s = document.createElement('span'); s.textContent = t; if (n) s.className = 'n'; d.appendChild(s); } box.appendChild(d); });
+  rows.forEach((r, i) => { const d = document.createElement('div'); d.className = 'rrow' + (r.slot === me.slot ? ' me' : ''); d.style.animationDelay = (i * 0.09) + 's';
+    const rk = document.createElement('span'); rk.className = 'rk'; rk.textContent = i + 1;
+    const ri = document.createElement('span'); ri.className = 'ri'; ri.innerHTML = ICON[r.role];
+    const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = r.slot === me.slot ? r.name + '（あなた）' : r.name; const sm = document.createElement('small'); sm.textContent = ROLE[r.role].name + '・' + r.did; nm.appendChild(sm);
+    const sc = document.createElement('span'); sc.className = 'sc'; sc.textContent = r.score;
+    d.append(rk, ri, nm, sc); box.appendChild(d); });
   $('bAgain').textContent = isHost ? (solo ? 'もう一度' : '待合室にもどる') : 'ホストを待つ';
   $('bAgain').disabled = !isHost;
+  for (const v of vis.values()) v.g.visible = false;
+  buildPodium(rows); rank === 1 ? SFX.good() : SFX.tick();
 }
 
 // ---------- メニュー ----------
 $('bHost').onclick = () => hostRoom();
-$('bJoin').onclick = () => { show('mJoin'); $('codeIn').focus(); };
+$('bJoin').onclick = () => { $('joinErr').textContent = ''; openModal('mJoin'); $('codeIn').focus(); };
 $('bJoinGo').onclick = () => joinRoom();
 $('codeIn').addEventListener('keydown', e => { if (e.key === 'Enter') joinRoom(); });
-$('bJoinBack').onclick = () => show('mTitle');
+$('bJoinBack').onclick = closeModal;
 $('bSolo').onclick = () => { initAudio(); isHost = true; solo = true; conns.clear(); hostStart(); };
 $('bStart').onclick = () => hostStart();
 $('bLobbyBack').onclick = () => leave();
-$('bAgain').onclick = () => { if (!isHost) return; if (solo) hostStart(); else { mode = 'lobby'; show('mLobby'); renderLobby(lobbyList()); broadcast({ t: 'lobby', list: lobbyList() }); } };
+$('bAgain').onclick = () => { if (!isHost) return; if (solo) hostStart(); else { clearPodium(); startAttract(); mode = 'lobby'; show('mLobby'); $('bStart').hidden = false; $('lWait').hidden = true; renderLobby(lobbyList()); broadcast({ t: 'lobby', list: lobbyList() }); } };
 $('bResBack').onclick = () => leave();
 
 // ---------- カメラ ----------
@@ -469,7 +528,25 @@ let attract = null;
 function startAttract() {
   const seed = 12345; attract = createGame({ rng: mul32(seed), humanSlots: [] }); L = attract; buildWorld(L); clearChars(); for (const c of L.chars) makeVis(c); me = { slot: -1, id: -1, role: null };
 }
-function attractCam(t) { camera.position.set(31 + Math.sin(t * .05) * 8, 2.6, 27 + Math.cos(t * .05) * 3); camera.lookAt(31, 1.2, 19); }
+const hero = { g: new THREE.Group(), f: null, t: 0, jump: 0 }; scene.add(hero.g); hero.g.position.set(32, 0, 27.6);
+function buildHero() { if (hero.f) hero.g.remove(hero.f.obj); hero.f = modelFigure('guest') || primitiveFigure('guest'); idlePose(hero.f); hero.g.add(hero.f.obj); }
+buildHero();
+for (const b of document.querySelectorAll('#mTitle .btn')) b.addEventListener('mouseenter', () => { hero.jump = 1; });
+function titleScene(dt, t) {
+  hero.t += dt; hero.jump = Math.max(0, hero.jump - dt * 2.2);
+  hero.g.rotation.y = Math.sin(hero.t * .7) * .35; hero.f.obj.position.y = Math.abs(Math.sin(hero.t * 2.4)) * .04 + Math.sin(hero.jump * Math.PI) * .45; hero.f.obj.rotation.z = Math.sin(hero.t * 1.2) * .05;
+  camera.position.set(32 + Math.sin(t * .2) * .15, 1.3, 30.4); camera.lookAt(32, 1.0, 27.6);
+  for (const v of vis.values()) if (v.y / PX > 26.4 && Math.abs(v.x / PX - 32) < 2.6) v.g.visible = false;
+}
+function lobbyScene(dt) {
+  for (const o of lobbyFigs) { o.t += dt; o.g.rotation.y = Math.sin(o.t * .9) * .3; o.f.obj.position.y = Math.abs(Math.sin(o.t * 2.6)) * .05; }
+  camera.position.set(31.5, 1.75, 38.6); camera.lookAt(31.5, 1.0, 34.2);
+  for (const v of vis.values()) if (v.y / PX > 30.2) v.g.visible = false;
+}
+function podiumScene(dt) {
+  for (const o of podiumFigs) { o.t += dt; o.f.obj.position.y = o.win ? Math.abs(Math.sin(o.t * 4)) * .35 : Math.abs(Math.sin(o.t * 2.4)) * .05; o.g.rotation.y = Math.sin(o.t * .8) * .25; }
+  camera.position.set(31.9, 2.3, 39.4); camera.lookAt(31.2, 1.6, 34.4);
+}
 
 // ---------- ループ ----------
 let last = performance.now(), acc = 0;
@@ -482,8 +559,11 @@ function frame(now) {
     }
     updateVis(dt); updateCamera(dt); hud();
   } else if (mode === 'title' || mode === 'lobby') {
-    if (attract) { attract.step(dt, {}); attract.S.events.length = 0; for (const ch of attract.chars) { const v = vis.get(ch.id); if (v) { v.tx = ch.x; v.ty = ch.y; v.tface = ch.face; v.size = ch.size; v.moving = ch.moving; v.act = ACT[ch.act ? ch.act.type : ''] || 0; v.handUp = ch.hand; } } updateVis(dt); attractCam(now / 1000); }
-  } else if (mode === 'result') { updateVis(dt); }
+    if (attract) { attract.step(dt, {}); attract.S.events.length = 0; for (const ch of attract.chars) { const v = vis.get(ch.id); if (v) { v.tx = ch.x; v.ty = ch.y; v.tface = ch.face; v.size = ch.size; v.moving = ch.moving; v.act = ACT[ch.act ? ch.act.type : ''] || 0; v.handUp = ch.hand; } } updateVis(dt); }
+    if (mode === 'title') titleScene(dt, now / 1000); else lobbyScene(dt);
+  } else if (mode === 'result') { podiumScene(dt); }
+  hero.g.visible = mode === 'title'; lobbyGroup.visible = mode === 'lobby'; podium.visible = mode === 'result';
+  for (const f of [hero.f, ...lobbyFigs.map(o => o.f), ...podiumFigs.map(o => o.f)]) if (f && f.mixer) f.mixer.update(0);
   renderer.render(scene, camera);
   requestAnimationFrame(frame);
 }
@@ -497,6 +577,10 @@ if (dm && ROLE[dm[1]]) {
   isHost = true; solo = true; dbgRole = dm[1]; hostStart(dm[1]); yaw = 0.4;
   setTimeout(() => { document.title = 'done'; }, 3500);
 }
+if (location.hash === '#dbg-home') setTimeout(() => { document.title = 'done'; }, 4000);
+if (location.hash === '#dbg-lobby') { isHost = true; mode = 'lobby'; show('mLobby'); $('lCode').textContent = 'KXRT'; renderLobby([{ name: playerName, host: true }, { name: 'たかし' }, { name: 'みゆ' }, { name: 'ゲスト512' }]); setTimeout(() => { renderLobby(lobbyNow); document.title = 'done'; }, 4000); }
+if (location.hash === '#dbg-result') { isHost = true; solo = true; hostStart('thief'); setTimeout(() => { show('result'); showResult([{ slot: 1, role: 'thief', name: playerName, score: 612, did: 'お宝9個・つまみ出され1回' }, { slot: 3, role: 'paparazzi', name: 'CPU', score: 540, did: '写真18枚' }, { slot: 4, role: 'butler', name: 'CPU', score: 433, did: '捕まえた4人・人ちがい0回' }, { slot: 0, role: 'gourmand', name: 'CPU', score: 401, did: '150口食べた・つまみ出され2回' }, { slot: 2, role: 'vandal', name: 'CPU', score: 377, did: '落書き20枚' }, { slot: 5, role: 'butler', name: 'CPU', score: 210, did: '捕まえた2人・人ちがい1回' }]); setTimeout(() => { buildPodium([{ slot: 1, role: 'thief', name: playerName }, { slot: 3, role: 'paparazzi', name: 'CPU' }, { slot: 4, role: 'butler', name: 'CPU' }]); document.title = 'done'; }, 3000); }, 1500); }
+if (location.hash === '#dbg-roulette') { isHost = true; solo = true; hostStart(); setTimeout(() => { document.title = 'done'; }, 2600); }
 const dh = location.hash.match(/^#dbg-host$/), dj = location.hash.match(/^#dbg-join-([A-Z]{4})$/);
 if (dh) { hostRoom(); const w = setInterval(() => { if ([...conns.values()].some(c => c.name)) { clearInterval(w); setTimeout(() => hostStart(), 800); } }, 300); }
 if (dj) { $('codeIn').value = dj[1]; joinRoom(); }
