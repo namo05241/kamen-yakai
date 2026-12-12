@@ -13,13 +13,13 @@ const SLOT_ROLE = ['gourmand', 'thief', 'vandal', 'paparazzi', 'butler', 'butler
 const ACT = { '': 0, nibble: 1, view: 2, chat: 3, gulp: 4, gulp2: 5, steal: 6, deface: 7, serve: 8, look: 9 };
 const PX = 40; // 1 マス = 1 m
 const mul32 = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-const settings = { vol: 60, sens: 100 };
+const settings = { vol: 60, sens: 100, stream: false };
 const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
 
 // ---------- アイコン（手書きの SVG） ----------
 const ICON = {
-  mask: '<svg viewBox="0 0 64 40"><path d="M4 8 Q32 0 60 8 Q62 30 44 34 Q36 35 32 28 Q28 35 20 34 Q2 30 4 8Z" fill="#fff8ec" stroke="#1a0d12" stroke-width="4"/><ellipse cx="19" cy="17" rx="7" ry="5" fill="#1a0d12"/><ellipse cx="45" cy="17" rx="7" ry="5" fill="#1a0d12"/></svg>',
-  masklogo: '<svg viewBox="0 0 130 74"><path d="M116 16 Q132 -4 126 30" fill="#e8433c" stroke="#1a0d12" stroke-width="5" stroke-linejoin="round"/><path d="M8 16 Q62 0 116 16 Q120 58 86 64 Q70 66 62 50 Q54 66 38 64 Q4 58 8 16Z" fill="#fff8ec" stroke="#1a0d12" stroke-width="6" stroke-linejoin="round"/><path d="M15 21 Q62 8 109 21" fill="none" stroke="#ffc93a" stroke-width="5" stroke-linecap="round"/><ellipse cx="37" cy="35" rx="13" ry="9" fill="#1a0d12"/><ellipse cx="87" cy="35" rx="13" ry="9" fill="#1a0d12"/></svg>',
+  mask: '<svg viewBox="0 0 64 40"><path d="M4 9 Q32 1 60 9 Q61 29 44 33 Q36 34 32 27 Q28 34 20 33 Q3 29 4 9Z" fill="#1a0d12" stroke="#ffc93a" stroke-width="3"/><path d="M12 17 Q19 11 26 17 Q19 21 12 17Z M38 17 Q45 11 52 17 Q45 21 38 17Z" fill="#fff8ec"/></svg>',
+  masklogo: '<svg viewBox="0 0 130 74"><path d="M116 16 Q134 -6 126 32" fill="#e8433c" stroke="#1a0d12" stroke-width="5" stroke-linejoin="round"/><path d="M8 16 Q62 0 116 16 Q120 58 86 64 Q70 66 62 50 Q54 66 38 64 Q4 58 8 16Z" fill="#1a0d12" stroke="#ffc93a" stroke-width="5" stroke-linejoin="round"/><path d="M22 34 Q37 20 52 34 Q37 43 22 34Z M72 34 Q87 20 102 34 Q87 43 72 34Z" fill="#fff8ec"/><path d="M24 30 Q37 25 50 30 M74 30 Q87 25 100 30" fill="none" stroke="#1a0d12" stroke-width="3" stroke-linecap="round"/></svg>',
   gear: '<svg viewBox="0 0 24 24"><path fill="#1a0d12" d="M12 8.5a3.5 3.5 0 100 7 3.5 3.5 0 000-7zm9 4.6v-2.2l-2.3-.6a7 7 0 00-.7-1.6l1.2-2-1.6-1.6-2 1.2a7 7 0 00-1.6-.7L13.1 3h-2.2l-.6 2.3a7 7 0 00-1.6.7l-2-1.2-1.6 1.6 1.2 2a7 7 0 00-.7 1.6L3 10.9v2.2l2.3.6c.2.6.4 1.1.7 1.6l-1.2 2 1.6 1.6 2-1.2c.5.3 1 .5 1.6.7l.6 2.3h2.2l.6-2.3c.6-.2 1.1-.4 1.6-.7l2 1.2 1.6-1.6-1.2-2c.3-.5.5-1 .7-1.6z"/></svg>',
   gourmand: '<svg viewBox="0 0 64 64"><path d="M40 6c11 0 18 9 15 19-2 10-13 15-21 12L22 49a7 7 0 11-9-8l12-12C22 21 29 6 40 6z" fill="#d9813a" stroke="#1a0d12" stroke-width="4" stroke-linejoin="round"/><path d="M38 14c5 0 9 3 9 8" fill="none" stroke="#f3b36b" stroke-width="4" stroke-linecap="round"/><circle cx="12" cy="52" r="6" fill="#fff8ec" stroke="#1a0d12" stroke-width="4"/></svg>',
   thief: '<svg viewBox="0 0 64 64"><path d="M12 24 L23 10 H41 L52 24 L32 56Z" fill="#6fe0ff" stroke="#1a0d12" stroke-width="4" stroke-linejoin="round"/><path d="M12 24H52M23 10L32 24L41 10M22 24L32 56L42 24" fill="none" stroke="#1a0d12" stroke-width="3" stroke-linejoin="round"/><path d="M26 14l-3 6" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>',
@@ -54,10 +54,10 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPrefere
 renderer.setPixelRatio(Math.min(1.75, devicePixelRatio || 1));
 renderer.outputEncoding = THREE.sRGBEncoding;
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x120b0e);
-scene.fog = new THREE.Fog(0x120b0e, 12, 30);
+scene.background = new THREE.Color(0x0d0812);
+scene.fog = new THREE.Fog(0x0d0812, 11, 28);
 const camera = new THREE.PerspectiveCamera(62, 1, 0.1, 80);
-scene.add(new THREE.HemisphereLight(0xffe7c4, 0x2a1810, 0.75));
+scene.add(new THREE.HemisphereLight(0x9a8cc8, 0x1a0c14, 0.5));
 function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
 
@@ -94,8 +94,10 @@ function buildWorld(L) {
     const t = canvasTex(256, 256, FLOOR_DRAW[r.id], w / rep / 2, h / rep / 2);
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshLambertMaterial({ map: t }));
     m.rotation.x = -Math.PI / 2; m.position.set(r.x0 + w / 2, 0, r.y0 + h / 2); root.add(m);
-    const light = new THREE.PointLight(r.id === 'garage' ? 0xdfe6ff : 0xffd49a, r.id === 'hall' ? 1.3 : 1.0, r.id === 'hall' ? 22 : 16, 1.6);
+    const light = new THREE.PointLight(r.id === 'garage' ? 0xbfd0ff : r.id === 'vault' ? 0xcfe0ff : r.id === 'gallery' ? 0xb8ffd8 : 0xffc27a, r.id === 'hall' ? 1.15 : .9, r.id === 'hall' ? 20 : 15, 1.8);
     light.position.set(r.x0 + w / 2, 2.8, r.y0 + h / 2); root.add(light);
+    // 部屋のすみに怪しい色の明かり
+    if (w > 8) for (const [cx, cz, col] of [[r.x0 + 1.5, r.y0 + 1.5, 0x8a3cff], [r.x1 - .5, r.y1 - .5, 0xff2d6a]]) { const a = new THREE.PointLight(col, .9, 9, 2); a.position.set(cx, 2.2, cz); root.add(a); }
     const chand = new THREE.Mesh(new THREE.SphereGeometry(0.25, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffe3a8 })); chand.position.copy(light.position).y = 3.0; root.add(chand);
   }
   // 扉のところの床
@@ -174,8 +176,9 @@ async function loadModels() {
   for (const k of ['car', 'piano', 'vase', 'statue']) { const g = await loadGlb(`models/prop-${k}.glb`); if (g) { g.scene.traverse(o => { if (o.isMesh && o.material && o.material.map) o.material.map.encoding = THREE.sRGBEncoding; }); PROPS[k] = g.scene; } }
   applyProps();
   for (const k of ['guest', 'butler']) {
-    const base = await loadGlb(`models/${k}.glb`); if (!base) continue;
-    const walk = await loadGlb(`models/${k}-walking_armature.glb`), run = await loadGlb(`models/${k}-running_armature.glb`);
+    const id = k + '2'; // 2代目：悪そうな顔の客と、こわい執事
+    const base = await loadGlb(`models/${id}.glb`); if (!base) continue;
+    const walk = await loadGlb(`models/${id}-walking_armature.glb`), run = await loadGlb(`models/${id}-running_armature.glb`);
     // 骨入りのモデルは箱の大きさが当てにならない。Meshy に背の高さ 1.6 m で頼んであるのでそれを使う
     const box = new THREE.Box3().setFromObject(base.scene); let hgt = box.max.y - box.min.y || 1; let minY = box.min.y; if (hgt < 0.2 || hgt > 10) { hgt = 1.6; minY = 0; }
     base.scene.traverse(o => { if (o.isMesh) { o.frustumCulled = false; if (o.material && o.material.map) o.material.map.encoding = THREE.sRGBEncoding; } });
@@ -242,7 +245,7 @@ let names = {};            // slot → 名前
 let viewTime = 0, slotScores = [];
 let isHost = false, solo = false, peer = null, hostConn = null; const conns = new Map();
 let sendT = 0, snapT = 0, pendingEv = []; let snapCount = 0;
-let yaw = 0, pitch = 0.32, locked = false;
+let yaw = 0, pitch = 0.32, locked = false, curIn = null;
 const keys = {}; let actCount = 0, throwCount = 0;
 const remote = new Map(); // slot → {inp, ac, tc}
 
@@ -250,14 +253,17 @@ let playerName = store.get('ky-name') || ('ゲスト' + Math.floor(100 + Math.ra
 const myName = () => playerName;
 function setName(n) { playerName = (String(n).trim() || playerName).slice(0, 10); store.set('ky-name', playerName); $('badgeName').textContent = playerName; }
 setName(playerName);
-settings.vol = +(store.get('ky-vol') || 60); settings.sens = +(store.get('ky-sens') || 100);
+settings.stream = store.get('ky-stream') === '1'; settings.vol = +(store.get('ky-vol') || 60); settings.sens = +(store.get('ky-sens') || 100);
 function openModal(id) { for (const m of ['mName', 'mJoin', 'mSet']) $(m).hidden = m !== id; }
 function closeModal() { for (const m of ['mName', 'mJoin', 'mSet']) $(m).hidden = true; }
 $('badge').onclick = () => { $('nameIn').value = playerName; openModal('mName'); $('nameIn').focus(); $('nameIn').select(); };
 $('bNameOk').onclick = () => { setName($('nameIn').value); closeModal(); };
 $('bNameCancel').onclick = closeModal;
 $('nameIn').addEventListener('keydown', e => { if (e.key === 'Enter') $('bNameOk').onclick(); if (e.key === 'Escape') closeModal(); });
-$('bSettings').onclick = () => { $('sVol').value = settings.vol; $('sSens').value = settings.sens; openModal('mSet'); };
+$('bSettings').onclick = () => { $('sVol').value = settings.vol; $('sSens').value = settings.sens; $('sStream').checked = settings.stream; openModal('mSet'); };
+$('sStream').onchange = () => { settings.stream = $('sStream').checked; store.set('ky-stream', settings.stream ? '1' : '0'); showCode(); };
+let roomCode = '----';
+function showCode(c) { if (c) roomCode = c; $('lCode').textContent = settings.stream && /^[A-Z]{4}$/.test(roomCode) ? '••••' : roomCode; }
 $('sVol').oninput = () => { settings.vol = +$('sVol').value; store.set('ky-vol', settings.vol); if (master) master.gain.value = settings.vol / 100 * 0.8; };
 $('sSens').oninput = () => { settings.sens = +$('sSens').value; store.set('ky-sens', settings.sens); };
 $('bSetOk').onclick = closeModal;
@@ -297,16 +303,16 @@ function renderLobby(list) {
     const tag = textSprite(p.name, p.host ? '#ffc93a' : '#fff8ec', .42); tag.position.y = 2.0; g.add(tag); lobbyGroup.add(g); lobbyFigs.push({ g, f, t: i * 1.3 }); });
 }
 function idlePose(f) { if (f.acts && f.acts.idle) { const a = f.acts.idle; a.reset(); a.time = a.getClip().duration * 0.25; a.timeScale = 0; a.play(); f.mixer.update(0); } }
-$('bCopy').onclick = () => { const c = $('lCode').textContent; const done = () => { $('bCopy').textContent = 'コピーした'; setTimeout(() => $('bCopy').textContent = '番号をコピー', 1500); };
+$('bCopy').onclick = () => { const c = roomCode; const done = () => { $('bCopy').textContent = 'コピーした'; setTimeout(() => $('bCopy').textContent = '番号をコピー', 1500); };
   try { navigator.clipboard.writeText(c).then(done, () => {}); } catch (e) {} };
 function broadcast(m) { for (const c of conns.values()) if (c.conn.open) { try { c.conn.send(m); } catch (e) {} } }
 function lobbyMsg(t) { $('lWait').hidden = false; $('lWait').textContent = t; }
 function hostRoom() {
-  initAudio(); isHost = true; solo = false; mode = 'lobby'; show('mLobby'); $('bStart').hidden = false; $('lWait').hidden = true; $('lCode').textContent = '----'; renderLobby(lobbyList());
+  initAudio(); isHost = true; solo = false; mode = 'lobby'; show('mLobby'); $('bStart').hidden = false; $('lWait').hidden = true; showCode('----'); renderLobby(lobbyList());
   if (!window.Peer) { lobbyMsg('通信の部品が読み込めなかった。ひとりで練習なら遊べる'); return; }
   const code = Array.from({ length: 4 }, () => CODE_CH[Math.floor(Math.random() * CODE_CH.length)]).join('');
   peer = new Peer(pid(code));
-  peer.on('open', () => { $('lCode').textContent = code; });
+  peer.on('open', () => { showCode(code); });
   peer.on('error', e => { if (e.type === 'unavailable-id') { peer.destroy(); hostRoom(); } else lobbyMsg('つながらなかった（' + e.type + '）'); });
   peer.on('connection', conn => {
     const rec = { conn, name: null, slot: -1 }; conns.set(conn.peer, rec);
@@ -327,7 +333,7 @@ function joinRoom() {
   peer.on('error', e => { $('joinErr').textContent = e.type === 'peer-unavailable' ? 'その番号の部屋が見つからない' : 'つながらなかった（' + e.type + '）'; });
   peer.on('open', () => {
     hostConn = peer.connect(pid(code), { reliable: true });
-    hostConn.on('open', () => { hostConn.send({ t: 'hello', name: myName() }); mode = 'lobby'; show('mLobby'); $('lCode').textContent = code; $('bStart').hidden = true; lobbyMsg('ホストがはじめるのを待っている'); });
+    hostConn.on('open', () => { hostConn.send({ t: 'hello', name: myName() }); mode = 'lobby'; show('mLobby'); showCode(code); $('bStart').hidden = true; lobbyMsg('ホストがはじめるのを待っている'); });
     hostConn.on('data', onClientData);
     hostConn.on('close', () => { if (mode !== 'title') { leave(); $('joinErr').textContent = ''; alertMsg('ホストとの接続が切れた'); } });
   });
@@ -397,7 +403,7 @@ function onEvent(e) {
     case 'steal': if (mine) { pop('+' + e.pts, 'good'); SFX.steal(); } if (v) burst(v.x / PX, 1.4, v.y / PX, 14, 0xffe08a, 3); break;
     case 'deface': if (mine) { pop(e.text.replace(/[^+0-9]/g, ''), 'good'); SFX.deface(); } break;
     case 'photo': case 'photo0': if (mine) { if (e.type === 'photo') pop(e.text.replace(/[^+0-9]/g, ''), 'good'); SFX.photo(1); flashScreen(.5); } else if (dist < 600) SFX.photo(Math.max(.2, 1 - dist / 600)); break;
-    case 'catch': if (mine) { pop('点が半分', 'bad'); SFX.caught(); } else if (e.by === me.id) { pop('+100 ' + ROLE[SLOT_ROLE[slotOf(e.who)]].name + 'だった', 'good'); SFX.good(); } if (v) { floatText('ポイッ', v.x / PX, 2.4, v.y / PX, '#ffcf3a'); const b = vis.get(e.by); v.flingA = b ? Math.atan2(v.y - b.y, v.x - b.x) : Math.random() * 6.28; v.caughtT = 0; } SFX.whoosh(); if (mine) shake = .6; break;
+    case 'catch': if (mine) { pop('点が半分', 'bad'); SFX.caught(); } else if (e.by === me.id) { pop('+100 ' + ROLE[SLOT_ROLE[slotOf(e.who)]].name + 'だった', 'good'); SFX.good(); } if (v) { const b = vis.get(e.by); v.flingA = b ? Math.atan2(v.y - b.y, v.x - b.x) : Math.random() * 6.28; v.caughtT = 0; } SFX.whoosh(); if (mine) shake = .6; break;
     case 'wrong': if (mine) { pop('人ちがい ' + e.text.replace(/[^-0-9]/g, ''), 'bad'); SFX.bad(); } break;
     case 'serve': if (mine) SFX.good(); break;
     case 'miss': if (mine) SFX.bad(); break;
@@ -479,6 +485,7 @@ function updateCamera(dt) {
   camPos.lerp(want, Math.min(1, dt * 14));
   // 補間の途中で壁に入ったら、すぐ目標の位置へ
   if (wallNear(camPos.x, camPos.z)) camPos.copy(want);
+  const wantFov = curIn && curIn.run && v.moving > 5 ? 74 : 62; if (Math.abs(camera.fov - wantFov) > .1) { camera.fov += (wantFov - camera.fov) * Math.min(1, dt * 6); camera.updateProjectionMatrix(); }
   camera.position.copy(camPos); if (shake > 0) { shake = Math.max(0, shake - dt); camera.position.x += (Math.random() - .5) * shake * .5; camera.position.y += (Math.random() - .5) * shake * .5; } camera.lookAt(tx + sx, ty + .3, tz + sz2);
   // カメラが自分に近い時は、自分のキャラを半透明にする
   const near = camPos.distanceTo(new THREE.Vector3(tx, ty, tz)) < 1.6 * sz;
@@ -486,12 +493,31 @@ function updateCamera(dt) {
 }
 
 // ---------- 見た目の更新 ----------
+function predictMe(v, dt) {
+  const T = L.TUNE, i = curIn, busy = [ACT.steal, ACT.deface, ACT.gulp, ACT.gulp2, ACT.serve].includes(v.act);
+  const l = Math.hypot(i.mx, i.my);
+  if (l > 0 && !busy) {
+    const but = me.role === 'butler', sp = (i.run ? (but ? T.butlerRun + 20 : T.run) : (but ? T.butlerWalk + 10 : T.walk)) / (1 + 0.1 * (v.size - 1));
+    v.x += i.mx / l * sp * dt; v.y += i.my / l * sp * dt; v.moving = sp;
+    if (me.role !== 'paparazzi') v.tface = v.face = Math.atan2(i.my, i.mx);
+  }
+  if (me.role === 'paparazzi') v.tface = v.face = Math.atan2(-Math.cos(yaw), -Math.sin(yaw));
+  // 壁にめりこまない
+  const r = 15 * Math.pow(v.size, .75), T0 = 40;
+  for (let ty = Math.floor((v.y - r) / T0); ty <= Math.floor((v.y + r) / T0); ty++) for (let tx = Math.floor((v.x - r) / T0); tx <= Math.floor((v.x + r) / T0); tx++) {
+    if (L.cell(tx, ty) === 0) continue; const nx = Math.max(tx * T0, Math.min(v.x, tx * T0 + T0)), ny = Math.max(ty * T0, Math.min(v.y, ty * T0 + T0)); const dx = v.x - nx, dy = v.y - ny, d = Math.hypot(dx, dy);
+    if (d < r && d > .01) { v.x += dx / d * (r - d); v.y += dy / d * (r - d); } }
+  // ホストの位置とのずれをそっと直す。大きくずれたらすぐ合わせる
+  const ex = v.tx - v.x, ey = v.ty - v.y, e = Math.hypot(ex, ey);
+  if (e > 140) { v.x = v.tx; v.y = v.ty; } else { const k = Math.min(1, dt * (l > 0 ? 2.5 : 6)); v.x += ex * k; v.y += ey * k; }
+}
 function updateVis(dt) {
   const meV = vis.get(me.id);
   for (const v of vis.values()) {
     v.t += dt;
-    const k = Math.min(1, dt * 14); v.x += (v.tx - v.x) * k; v.y += (v.ty - v.y) * k;
-    let df = v.tface - v.face; while (df > Math.PI) df -= Math.PI * 2; while (df < -Math.PI) df += Math.PI * 2; v.face += df * Math.min(1, dt * 12);
+    if (v === meV && mode === 'play' && !v.caught && curIn && L) predictMe(v, dt);
+    else { const k = Math.min(1, dt * 14); v.x += (v.tx - v.x) * k; v.y += (v.ty - v.y) * k; }
+    let df = (v === meV && mode === 'play' ? v.face : v.tface) - v.face; while (df > Math.PI) df -= Math.PI * 2; while (df < -Math.PI) df += Math.PI * 2; v.face += df * Math.min(1, dt * 12);
     const g = v.g; g.position.set(v.x / PX, 0, v.y / PX); g.rotation.y = Math.PI / 2 - v.face;
     // 遠いキャラは動きの計算を省く
     const far = meV ? Math.hypot(v.x - meV.x, v.y - meV.y) > 900 : false;
@@ -516,15 +542,15 @@ function updateVis(dt) {
     else if (v.act === ACT.deface) { shake = Math.sin(v.t * 18) * .03; }
     v.body.rotation.x = rockX; v.body.position.set(shake, bob, 0);
     if (fig.prim) {
-      const sw = mv > 5 ? Math.sin(v.t * (mv > 190 ? 16 : 10)) * (mv > 190 ? .9 : .55) : 0;
+      const sw = mv > 5 ? Math.sin(v.t * (mv > 240 ? 18 : 12)) * (mv > 240 ? .9 : .55) : 0;
       fig.legs[0].rotation.x = sw; fig.legs[1].rotation.x = -sw; fig.arms[0].rotation.x = -sw * .8; fig.arms[1].rotation.x = sw * .8;
       if (v.act === ACT.deface || v.act === ACT.steal) { fig.arms[1].rotation.x = -1.4 + Math.sin(v.t * 20) * .3; }
       if (v.act === ACT.serve) fig.arms[0].rotation.x = -1.2;
       fig.head.position.y = 1.22 + (mv > 5 ? Math.abs(Math.sin(v.t * 10)) * .04 : Math.sin(v.t * 2) * .01);
     } else if (fig.mixer) {
-      const want = mv > 190 && fig.acts.run ? 'run' : mv > 5 ? 'walk' : (fig.acts.idle ? 'idle' : null);
+      const want = mv > 240 && fig.acts.run ? 'run' : mv > 5 ? 'walk' : (fig.acts.idle ? 'idle' : null);
       if (want !== fig.cur) { if (fig.cur && fig.acts[fig.cur]) fig.acts[fig.cur].fadeOut(.2); if (want && fig.acts[want]) { const a = fig.acts[want]; if (want === 'idle') { a.reset(); a.time = a.getClip().duration * 0.25; a.timeScale = 0; a.fadeIn(.2).play(); } else a.reset().fadeIn(.2).play(); } fig.cur = want; }
-      if (want && want !== 'idle' && fig.acts[want]) fig.acts[want].timeScale = Math.max(.6, mv / (want === 'run' ? 230 : 140)) / Math.pow(v.size, .3);
+      if (want && want !== 'idle' && fig.acts[want]) fig.acts[want].timeScale = Math.max(.6, mv / (want === 'run' ? 300 : 190)) / Math.pow(v.size, .3);
       fig.mixer.update(dt);
     }
     // 追いかけている執事の頭に「！」
@@ -538,7 +564,7 @@ function updateVis(dt) {
   }
   for (let i = parts.length - 1; i >= 0; i--) { const p = parts[i]; p.t -= dt; if (p.t <= 0) { scene.remove(p.m); parts.splice(i, 1); continue; } p.vy -= 9 * dt; p.m.position.x += p.vx * dt; p.m.position.y = Math.max(.03, p.m.position.y + p.vy * dt); p.m.position.z += p.vz * dt; }
   for (let i = floaters.length - 1; i >= 0; i--) { const f = floaters[i]; f.t -= dt; f.s.position.y += dt * .6; f.s.material.opacity = Math.min(1, f.t); if (f.t <= 0) { scene.remove(f.s); floaters.splice(i, 1); } }
-  for (let i = throws.length - 1; i >= 0; i--) { const k = throws[i]; k.t += dt; const u = Math.min(1, k.t / .35); k.m.position.set(k.fx + (k.x - k.fx) * u, 1.3 + Math.sin(u * Math.PI) * 1.2 - u * 1.2, k.fz + (k.z - k.fz) * u); k.m.rotation.x += dt * 20; if (u >= 1) { scene.remove(k.m); burst(k.x, .2, k.z, 18, 0xcfe8ff, 4); floatText('ガシャン', k.x, 1.2, k.z, '#ffffff'); throws.splice(i, 1); } }
+  for (let i = throws.length - 1; i >= 0; i--) { const k = throws[i]; k.t += dt; const u = Math.min(1, k.t / .35); k.m.position.set(k.fx + (k.x - k.fx) * u, 1.3 + Math.sin(u * Math.PI) * 1.2 - u * 1.2, k.fz + (k.z - k.fz) * u); k.m.rotation.x += dt * 20; if (u >= 1) { scene.remove(k.m); burst(k.x, .2, k.z, 18, 0xcfe8ff, 4); throws.splice(i, 1); } }
 }
 
 // ---------- HUD ----------
@@ -599,9 +625,10 @@ let last = performance.now(), acc = 0;
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   if (mode === 'play' || mode === 'roulette') {
-    if (isHost && worker && mode === 'play') { worker.postMessage({ t: 'in', slot: me.slot, raw: myInput() }); }
+    curIn = mode === 'play' ? myInput() : null;
+    if (isHost && worker && mode === 'play') { worker.postMessage({ t: 'in', slot: me.slot, raw: curIn }); }
     else if (!isHost && mode === 'play' && hostConn && hostConn.open) {
-      sendT += dt; if (sendT >= 0.05) { sendT = 0; const mi = myInput(); try { hostConn.send(Object.assign({ t: 'i' }, mi)); } catch (e) {} }
+      sendT += dt; if (sendT >= 1 / 30) { sendT = 0; const mi = curIn; try { hostConn.send(Object.assign({ t: 'i' }, mi)); } catch (e) {} }
     }
     updateVis(dt); updateCamera(dt); hud();
   } else if (mode === 'title' || mode === 'lobby') {
@@ -626,11 +653,11 @@ if (dm && ROLE[dm[1]]) {
 }
 if (location.hash.startsWith('#dbg-props')) { mode = 'props'; show(null); document.body.classList.remove('playing'); setTimeout(() => { document.title = 'done'; }, 6000); }
 if (location.hash === '#dbg-home') setTimeout(() => { document.title = 'done'; }, 4000);
-if (location.hash === '#dbg-lobby') { isHost = true; mode = 'lobby'; show('mLobby'); $('lCode').textContent = 'KXRT'; renderLobby([{ name: playerName, host: true }, { name: 'たかし' }, { name: 'みゆ' }, { name: 'ゲスト512' }]); setTimeout(() => { renderLobby(lobbyNow); document.title = 'done'; }, 4000); }
+if (location.hash === '#dbg-lobby') { isHost = true; mode = 'lobby'; show('mLobby'); showCode('KXRT'); renderLobby([{ name: playerName, host: true }, { name: 'たかし' }, { name: 'みゆ' }, { name: 'ゲスト512' }]); setTimeout(() => { renderLobby(lobbyNow); document.title = 'done'; }, 4000); }
 if (location.hash === '#dbg-result') { isHost = true; solo = true; hostStart('thief'); setTimeout(() => { show('result'); showResult([{ slot: 1, role: 'thief', name: playerName, score: 612, did: 'お宝9個・つまみ出され1回' }, { slot: 3, role: 'paparazzi', name: 'CPU', score: 540, did: '写真18枚' }, { slot: 4, role: 'butler', name: 'CPU', score: 433, did: '捕まえた4人・人ちがい0回' }, { slot: 0, role: 'gourmand', name: 'CPU', score: 401, did: '150口食べた・つまみ出され2回' }, { slot: 2, role: 'vandal', name: 'CPU', score: 377, did: '落書き20枚' }, { slot: 5, role: 'butler', name: 'CPU', score: 210, did: '捕まえた2人・人ちがい1回' }]); setTimeout(() => { buildPodium([{ slot: 1, role: 'thief', name: playerName }, { slot: 3, role: 'paparazzi', name: 'CPU' }, { slot: 4, role: 'butler', name: 'CPU' }]); document.title = 'done'; }, 3000); }, 1500); }
 if (location.hash === '#dbg-roulette') { isHost = true; solo = true; hostStart(); setTimeout(() => { document.title = 'done'; }, 2600); }
 const dh = location.hash.match(/^#dbg-host$/), dj = location.hash.match(/^#dbg-join-([A-Z]{4})$/);
 if (dh) { hostRoom(); const w = setInterval(() => { if ([...conns.values()].some(c => c.name)) { clearInterval(w); setTimeout(() => hostStart(), 800); } }, 300); }
 if (dj) { $('codeIn').value = dj[1]; joinRoom(); }
-window.__ky = { get snaps() { return snapCount; }, get code() { return $('lCode').textContent; }, pos(id) { const v = vis.get(id); return v ? Math.round(v.tx) + ',' + Math.round(v.ty) : ''; }, get G() { return G; }, get mode() { return mode; }, get me() { return me; } };
+window.__ky = { get snaps() { return snapCount; }, get code() { return roomCode; }, pos(id) { const v = vis.get(id); return v ? Math.round(v.tx) + ',' + Math.round(v.ty) : ''; }, get G() { return G; }, get mode() { return mode; }, get me() { return me; } };
 })();

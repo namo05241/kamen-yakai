@@ -91,6 +91,8 @@ body:not(.playing) .hud{display:none!important}
 .sheet .btn{min-width:0;font-size:20px;padding:10px 22px}
 .sheet .err{color:var(--red);min-height:1.4em;margin:0}
 .sheet input[type=range]{width:100%;accent-color:var(--red)}
+.chk{display:flex;gap:10px;align-items:center;cursor:pointer}
+.chk input{width:24px;height:24px;accent-color:var(--red)}
 /* 待合室 */
 .codebox{position:absolute;top:22px;left:50%;transform:translateX(-50%);background:var(--paper);color:var(--line);border:5px solid var(--line);border-radius:20px;box-shadow:0 8px 0 var(--line);padding:10px 28px 12px;text-align:center}
 .codebox small{display:block;font-size:15px}
@@ -172,7 +174,7 @@ body:not(.playing) .hud{display:none!important}
 
 <div class="modal" id="mName" hidden><div class="sheet"><h2>名前</h2><input type="text" id="nameIn" maxlength="10" autocomplete="off" aria-label="名前"><div class="row"><button class="btn dim" id="bNameCancel">やめる</button><button class="btn main" id="bNameOk">決める</button></div></div></div>
 <div class="modal" id="mJoin" hidden><div class="sheet"><h2>部屋に入る</h2><label for="codeIn">友だちに聞いた4文字の番号</label><input type="text" class="code" id="codeIn" maxlength="4" autocomplete="off"><p class="err" id="joinErr"></p><div class="row"><button class="btn dim" id="bJoinBack">もどる</button><button class="btn main" id="bJoinGo">入る</button></div></div></div>
-<div class="modal" id="mSet" hidden><div class="sheet"><h2>設定</h2><label for="sVol">音の大きさ</label><input type="range" id="sVol" min="0" max="100"><label for="sSens">マウスの感度</label><input type="range" id="sSens" min="20" max="200"><div class="row"><button class="btn main" id="bSetOk">とじる</button></div></div></div>
+<div class="modal" id="mSet" hidden><div class="sheet"><h2>設定</h2><label for="sVol">音の大きさ</label><input type="range" id="sVol" min="0" max="100"><label for="sSens">マウスの感度</label><input type="range" id="sSens" min="20" max="200"><label class="chk"><input type="checkbox" id="sStream"> 配信者モード（部屋の番号をかくす）</label><div class="row"><button class="btn main" id="bSetOk">とじる</button></div></div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>

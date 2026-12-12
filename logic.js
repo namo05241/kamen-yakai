@@ -7,7 +7,7 @@ function createGame(opts){
   const pick=a=>a[Math.floor(R()*a.length)];
   const T=40,COLS=64,ROWS=40,WW=COLS*T,WH=ROWS*T,MATCH=opts.matchTime||300;
   const TUNE=Object.assign({
-    walk:140, run:230, butlerWalk:150, butlerRun:195,
+    walk:190, run:300, butlerWalk:195, butlerRun:255,
     viewRange:320, viewAngle:0.95,
     biteEvery:0.9, bitePts:6, biteGrow:0.035, normalEat:3,
     defacePts:32, defaceDur:3.5, photoPts:27, photoRange:230,
@@ -101,7 +101,7 @@ function createGame(opts){
   const S={time:0,over:false,events:[],chars,human:null,ranking:null,tune:TUNE};
   let nid=0,actId=0;
   const setR=c=>{c.r=15*Math.pow(c.size,0.75);};
-  function mk(kind,role,x,y,size){const c={id:nid++,kind,role,x,y,size:size||1,r:13,face:rr(0,6.28),path:null,pi:0,moving:0,stuckT:0,lx:x,ly:y,act:null,susp:0,score:0,caught:0,cool:0,flash:0,anim:rr(0,9),hand:0,handT:0,mem:{},human:false,brain:{state:'idle',t:0,repT:0},nb:{state:'idle'},walk:rr(115,150),
+  function mk(kind,role,x,y,size){const c={id:nid++,kind,role,x,y,size:size||1,r:13,face:rr(0,6.28),path:null,pi:0,moving:0,stuckT:0,lx:x,ly:y,act:null,susp:0,score:0,caught:0,cool:0,flash:0,anim:rr(0,9),hand:0,handT:0,mem:{},human:false,brain:{state:'idle',t:0,repT:0},nb:{state:'idle'},walk:rr(155,200),
     bites:0,throws:0,tcool:0,steals:0,stolePts:0,defaces:0,photos:0,catches:0,wrong:0,served:0,timesCaught:0,seenT:0};setR(c);chars.push(c);return c;}
   const spawnPt=(roomIds)=>{for(let k=0;k<200;k++){const r=pick(roomIds?ROOMS.filter(r=>roomIds.includes(r.id)):ROOMS);const x=rr(r.x0+.6,r.x1+.4)*T,y=rr(r.y0+.6,r.y1+.4)*T;if(walkable(x,y)&&walkable(x+16,y)&&walkable(x-16,y)&&walkable(x,y+16)&&walkable(x,y-16))return{x,y};}return{x:31*T,y:34*T};};
   for(let i=0;i<TUNE.npcs;i++){const p=spawnPt(['gallery','hall','hall','vault','music','salon','entrance']);let s=rr(.85,1.2);if(R()<.25)s=rr(1.3,2.1);npcs.push(mk('npc','npc',p.x,p.y,s));}
