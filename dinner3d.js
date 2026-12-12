@@ -201,7 +201,7 @@ function broadcast(m) { for (const c of conns.values()) if (c.conn.open) { try {
 function lobbyMsg(t) { $('lWait').hidden = false; $('lWait').textContent = t; }
 function hostRoom() {
   initAudio(); isHost = true; solo = false; mode = 'lobby'; show('mLobby'); $('bStart').hidden = false; $('lWait').hidden = true; showCode('----'); renderLobby(lobbyList());
-  if (!window.Peer) { lobbyMsg('通信の部品が読み込めなかった'); return; }
+  if (!window.Peer) { lobbyMsg('通信の準備ができなかった'); return; }
   const code = Array.from({ length: 4 }, () => CODE_CH[Math.floor(Math.random() * CODE_CH.length)]).join('');
   peer = new Peer(pid(code));
   peer.on('open', () => showCode(code));
@@ -213,7 +213,7 @@ function hostRoom() {
 function joinRoom() {
   initAudio(); const code = $('codeIn').value.trim().toUpperCase(); $('joinErr').textContent = '';
   if (code.length !== 4) { $('joinErr').textContent = '4文字の番号を入れてね'; return; }
-  if (!window.Peer) { $('joinErr').textContent = '通信の部品が読み込めなかった'; return; }
+  if (!window.Peer) { $('joinErr').textContent = '通信の準備ができなかった'; return; }
   isHost = false; solo = false; $('joinErr').textContent = 'つないでいる…'; peer = new Peer();
   peer.on('error', e => { $('joinErr').textContent = e.type === 'peer-unavailable' ? 'その番号の部屋が見つからない' : 'つながらなかった（' + e.type + '）'; });
   peer.on('open', () => { hostConn = peer.connect(pid(code), { reliable: true });
@@ -259,7 +259,7 @@ function onEvent(e) {
     case 'bite': { const from = e.from != null ? e.from : -1; const to = headPos(i); if (e.dish != null) { const d = view.dishes.find(x => x[0] === e.dish); fly(dishPos({ owner: d ? d[4] : -1, col: d ? d[2] : 2 }), to, FOOD[Math.floor(Math.random() * 6)]); } else if (from >= 0) fly(platePos(from), to, FOOD[Math.floor(Math.random() * 6)]); if (!e.npc) { SFX.chew(mine ? 1 : vol(i) * .5); if (Math.random() < .3) SFX.slurp(mine ? 1 : vol(i) * .4); burst(to, 3, FOOD, 1.2); } if (mine && e.steal) shake = .08; break; }
     case 'burp': (mine ? SFX.burp(1) : SFX.burp(vol(i))); wave(headPos(i), 0x9dff3d); seatVis[i].shoutT = 1; break;
     case 'fart': SFX.fart(mine ? 1 : vol(i)); cloud(new THREE.Vector3(seatPos(i).x, .8, seatPos(i).z)); break;
-    case 'blame': { seatVis[i].shoutT = 1.2; SFX.angry(vol(i)); if (e.farter === mySeat && i !== mySeat) pop('+45', 'good'); if (i === mySeat && e.farter !== mySeat) pop('ぬれぎぬ', 'bad'); break; }
+    case 'blame': { seatVis[i].shoutT = 1.2; SFX.angry(vol(i)); if (e.farter === mySeat && i !== mySeat) pop('+45', 'good'); if (i === mySeat && e.farter !== mySeat) pop('人のせいにされた', 'bad'); break; }
     case 'caught': SFX.scold(); if (mine) { pop('-' + e.cut, 'bad'); shake = .6; } redFlash(i); break;
     case 'angry': SFX.angry(vol(i)); seatVis[i].shoutT = 1.4; break;
     case 'drum': { const p = .9 + (e.k % 4) * .12, t = e.target; (t % 2 ? SFX.ting : SFX.clank)(p, mine ? 1 : vol(i)); burst(platePos(t).add(new THREE.Vector3(0, .1, 0)), 1, [0xfff3c0], .8); break; }

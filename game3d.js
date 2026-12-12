@@ -364,7 +364,7 @@ function broadcast(m) { for (const c of conns.values()) if (c.conn.open) { try {
 function lobbyMsg(t) { $('lWait').hidden = false; $('lWait').textContent = t; }
 function hostRoom() {
   initAudio(); isHost = true; solo = false; mode = 'lobby'; show('mLobby'); $('bStart').hidden = false; $('lWait').hidden = true; showCode('----'); renderLobby(lobbyList());
-  if (!window.Peer) { lobbyMsg('通信の部品が読み込めなかった。ひとりで練習なら遊べる'); return; }
+  if (!window.Peer) { lobbyMsg('通信の準備ができなかった。ひとりで練習なら遊べる'); return; }
   const code = Array.from({ length: 4 }, () => CODE_CH[Math.floor(Math.random() * CODE_CH.length)]).join('');
   peer = new Peer(pid(code));
   peer.on('open', () => { showCode(code); });
@@ -382,7 +382,7 @@ function onHostData(rec, m) {
 function joinRoom() {
   initAudio(); const code = $('codeIn').value.trim().toUpperCase(); $('joinErr').textContent = '';
   if (code.length !== 4) { $('joinErr').textContent = '4文字の番号を入れてね'; return; }
-  if (!window.Peer) { $('joinErr').textContent = '通信の部品が読み込めなかった'; return; }
+  if (!window.Peer) { $('joinErr').textContent = '通信の準備ができなかった'; return; }
   isHost = false; solo = false; $('joinErr').textContent = 'つないでいる…';
   peer = new Peer();
   peer.on('error', e => { $('joinErr').textContent = e.type === 'peer-unavailable' ? 'その番号の部屋が見つからない' : 'つながらなかった（' + e.type + '）'; });
