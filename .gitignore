@@ -13,3 +13,8 @@ models/butler2*
 models/guest-*
 models/butler-*
 models/*-static.glb
+models/prop-armor.glb
+models/prop-bear.glb
+models/prop-clock.glb
+models/prop-fishbowl.glb
+models/prop-toilet.glb
