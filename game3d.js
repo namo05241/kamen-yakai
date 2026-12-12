@@ -382,7 +382,7 @@ function beginMatch(seed, slot, skipRoulette) {
   $('pop').innerHTML = ''; pendingEv = [];
   if (skipRoulette) { show(null); mode = 'play'; playStartAt = performance.now(); return; }
   mode = 'roulette'; show('roulette'); rouletteT = 0;
-  const names5 = ['gourmand', 'thief', 'vandal', 'paparazzi', 'butler']; let i = 0; const steps = 18 + names5.indexOf(me.role);
+  const names5 = ['gourmand', 'thief', 'vandal', 'paparazzi', 'butler']; let i = 0; const steps = 20 + names5.indexOf(me.role);
   const card = (r, fin) => { $('rIcon').innerHTML = ICON[r]; $('rName').textContent = ROLE[r].name; $('rGoal').textContent = fin ? ROLE[r].goal : ''; const c = $('rCard'); c.classList.remove('spin', 'land'); void c.offsetWidth; c.classList.add(fin ? 'land' : 'spin'); c.querySelector('.ttl').textContent = fin ? 'あなたの役' : '招待状'; };
   const tick = () => { const fin = i >= steps; card(names5[i % 5], fin); SFX.tick(); if (fin) { SFX.good(); setTimeout(() => { if (mode === 'roulette') { show(null); mode = 'play'; playStartAt = performance.now(); } }, 1800); return; } i++; const left = steps - i; setTimeout(tick, 60 + (left < 7 ? (7 - left) * 60 : 0)); };
   tick();
