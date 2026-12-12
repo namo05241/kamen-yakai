@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>仮面の夜会</title>
+<style>
+html{word-break:auto-phrase}
+[hidden]{display:none!important}
+/* 夜の屋敷の中。UI は板を置かず、太い縁取り文字でゲーム画面に直接のせる */
+:root{
+  --ink:#fff8ec; --line:#140c10; --pop:#ffcf3a; --bad:#ff5a4e; --sub:#e9dcc8;
+  --font:"Hiragino Sans","Hiragino Kaku Gothic StdN","Noto Sans JP","Noto Sans CJK JP","BIZ UDPGothic","Yu Gothic UI",Meiryo,sans-serif;
+  color-scheme:dark;
+}
+html,body{height:100%;margin:0;background:#120b0e;color:var(--ink);font-family:var(--font);overflow:hidden;user-select:none}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
+.o{paint-order:stroke fill;-webkit-text-stroke:6px var(--line);font-weight:900;letter-spacing:normal}
+.hud{position:fixed;pointer-events:none;font-variant-numeric:tabular-nums}
+body:not(.playing) .hud{display:none}
+#hRole{top:14px;left:18px;font-size:22px}
+#hGoal{top:46px;left:18px;font-size:15px;color:var(--sub);-webkit-text-stroke:4px var(--line)}
+#hTime{top:8px;left:50%;transform:translateX(-50%);font-size:44px}
+#hTime.low{color:var(--bad)}
+#hScore{top:10px;right:20px;font-size:40px;text-align:right}
+#hRank{top:58px;right:20px;font-size:16px;color:var(--sub);-webkit-text-stroke:4px var(--line)}
+#pop{top:30%;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:4px}
+.p{font-size:30px;animation:pin .25s cubic-bezier(.2,1.6,.4,1)}
+.p.small{font-size:20px}
+.p.good{color:var(--pop)}
+.p.bad{color:var(--bad)}
+@keyframes pin{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
+#keys{bottom:16px;left:18px;font-size:14px;display:flex;gap:14px;flex-wrap:wrap;-webkit-text-stroke:4px var(--line)}
+#keys kbd{font:inherit;font-weight:900;color:var(--pop)}
+#cross{top:50%;left:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 2px var(--line)}
+#lockHint{bottom:22%;left:50%;transform:translateX(-50%);font-size:20px}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none}
+/* メニュー */
+.menu{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;padding:0 0 0 max(6vw,24px);gap:10px;background:linear-gradient(90deg,rgba(18,11,14,.85),rgba(18,11,14,0) 60%)}
+.menu h1{margin:0 0 6px;font-size:clamp(48px,8vw,104px);line-height:1;color:var(--pop);transform:rotate(-3deg);transform-origin:left}
+.menu .tag{margin:0 0 26px;font-size:18px;max-width:30em;line-height:1.7;-webkit-text-stroke:4px var(--line)}
+.mi{all:unset;cursor:pointer;font-size:30px;padding:4px 0;width:max-content;color:var(--ink);transition:transform .08s,color .08s}
+.mi:hover,.mi:focus-visible{color:var(--pop);transform:translateX(10px)}
+.mi:focus-visible{outline:none;text-decoration:underline}
+.mi:disabled{opacity:.4;cursor:default;transform:none;color:var(--ink)}
+.mi.back{font-size:20px;color:var(--sub);margin-top:10px}
+.field{display:flex;gap:12px;align-items:center;font-size:20px;margin:4px 0}
+.field input{-webkit-text-stroke:0;paint-order:normal;font:inherit;font-weight:900;font-size:24px;width:9em;padding:6px 10px;border:3px solid var(--line);border-radius:6px;background:var(--ink);color:var(--line);text-transform:uppercase}
+.field input#nameIn{text-transform:none}
+.code{font-size:64px;color:var(--pop);letter-spacing:.08em}
+.plist{font-size:22px;line-height:1.7;margin:6px 0 14px}
+.note{font-size:15px;color:var(--sub);-webkit-text-stroke:3px var(--line);max-width:34em;line-height:1.6}
+.err{color:var(--bad)}
+/* ルーレット */
+#roulette{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:rgba(18,11,14,.6)}
+#rName{font-size:clamp(60px,10vw,120px);color:var(--pop)}
+#rSub{font-size:22px}
+/* 結果 */
+#result{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;padding:0 max(6vw,24px);gap:6px;background:rgba(18,11,14,.82)}
+#result h2{margin:0;font-size:64px;color:var(--pop)}
+.rrow{display:grid;grid-template-columns:3em 9em 7em 1fr 5em;gap:10px;font-size:20px;align-items:baseline;max-width:900px}
+.rrow .n{text-align:right}
+.rrow.me{color:var(--pop)}
+.rrow.h{font-size:14px;color:var(--sub);-webkit-text-stroke:3px var(--line)}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="flash"></div>
+<div class="hud o" id="hRole"></div>
+<div class="hud o" id="hGoal"></div>
+<div class="hud o" id="hTime">5:00</div>
+<div class="hud o" id="hScore">0</div>
+<div class="hud o" id="hRank"></div>
+<div class="hud" id="pop"></div>
+<div class="hud o" id="keys"></div>
+<div class="hud" id="cross"></div>
+<div class="hud o" id="lockHint" hidden>クリックで操作をはじめる</div>
+
+<section class="menu o" id="mTitle">
+  <h1>仮面の夜会</h1>
+  <p class="tag">大富豪の屋敷で仮面パーティー。客はみんな同じ顔。まぎれて食べて、盗んで、落書きして、撮って、捕まえろ。</p>
+  <div class="field"><label for="nameIn">名前</label><input id="nameIn" maxlength="10" autocomplete="off"></div>
+  <button class="mi" id="bHost">部屋を作る</button>
+  <button class="mi" id="bJoin">部屋に入る</button>
+  <button class="mi" id="bSolo">ひとりで練習（CPUと）</button>
+</section>
+<section class="menu o" id="mJoin" hidden>
+  <h1>部屋に入る</h1>
+  <div class="field"><label for="codeIn">部屋の番号</label><input id="codeIn" maxlength="4" autocomplete="off"></div>
+  <button class="mi" id="bJoinGo">入る</button>
+  <p class="note err" id="joinErr"></p>
+  <button class="mi back" id="bJoinBack">もどる</button>
+</section>
+<section class="menu o" id="mLobby" hidden>
+  <h1>待合室</h1>
+  <div class="note">部屋の番号を友だちに伝えよう</div>
+  <div class="code" id="lCode">----</div>
+  <div class="plist" id="lList"></div>
+  <button class="mi" id="bStart">はじめる</button>
+  <p class="note" id="lNote">最大6人。足りない役は CPU が入る。役はルーレットで決まる。</p>
+  <button class="mi back" id="bLobbyBack">部屋を出る</button>
+</section>
+<div id="roulette" class="o" hidden><div id="rSub">あなたの役は</div><div id="rName">…</div></div>
+<section id="result" class="o" hidden>
+  <h2 id="resTitle">結果</h2>
+  <div class="note" style="margin-bottom:10px">仮面の下はこうだった</div>
+  <div id="resRows"></div>
+  <button class="mi" id="bAgain" style="margin-top:18px">もう一度</button>
+  <button class="mi back" id="bResBack">タイトルにもどる</button>
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/utils/SkeletonUtils.js"></script>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="logic.js"></script>
+<script src="game3d.js"></script>
+</body>
+</html>

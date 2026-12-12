@@ -1,0 +1,8 @@
+tools/
+shots/
+logic-2d-backup.js
+models/*-static.glb
+models/*-walking.glb
+models/*-running.glb
+models/*-rig.json
+*.log
