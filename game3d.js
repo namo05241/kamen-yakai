@@ -40,7 +40,8 @@ const SFX = {
   deface: () => noise(0.25, 3000, 3, 0.2),
   photo: v => { noise(0.06, 5000, 0.5, 0.5 * (v || 1), 'highpass'); tone(1800, 900, 0.12, 0.1 * (v || 1), 'square'); },
   caught: () => { tone(1300, 1250, 0.25, 0.18, 'square'); setTimeout(() => tone(1300, 1250, 0.35, 0.18, 'square'), 180); setTimeout(() => tone(400, 90, 0.6, 0.2, 'sawtooth'), 420); },
-  boing: () => tone(180, 520, 0.35, 0.2, 'sine'),
+  boing: (sz, v) => { const k = 1 / Math.pow(sz || 1, .45); tone(150 * k, 420 * k, 0.28, 0.22 * (v || 1), 'sine'); tone(300 * k, 160 * k, 0.18, 0.08 * (v || 1), 'triangle'); },
+  whoosh: () => { noise(0.5, 900, .6, .35); tone(600, 120, .5, .1, 'sine'); },
   good: () => tone(660, 990, 0.18, 0.12),
   bad: () => tone(300, 160, 0.3, 0.15, 'sawtooth'),
   tick: () => tone(1000, 1000, 0.05, 0.08, 'square'),
@@ -139,7 +140,7 @@ function buildWorld(L) {
     if (it.kind === 'car') { const red = new THREE.MeshLambertMaterial({ color: 0xc0222c }); const L2 = it.w / PX * .92, Wd = it.h / PX * .6; const body = new THREE.Mesh(new THREE.BoxGeometry(L2, .55, Wd), red); body.position.y = .5; top.add(body); const cab = new THREE.Mesh(new THREE.BoxGeometry(L2 * .5, .45, Wd * .9), new THREE.MeshLambertMaterial({ color: 0x1d2733 })); cab.position.set(-.1, 1.0, 0); top.add(cab); const wm = new THREE.MeshLambertMaterial({ color: 0x111111 }); for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const wh = new THREE.Mesh(new THREE.CylinderGeometry(.3, .3, .22, 14), wm); wh.rotation.x = Math.PI / 2; wh.position.set(sx * L2 * .32, .3, sz * Wd * .5); top.add(wh); } }
     root.add(g); W.items.push({ it, g, top });
   }
-  world = W;
+  world = W; applyProps();
 }
 function drawPortrait(o, prog) {
   const g = o.cv.getContext('2d'), w = 128, h = 160, p = o.p;
@@ -154,9 +155,24 @@ function drawPortrait(o, prog) {
 
 // ---------- キャラ ----------
 const MODELS = { guest: null, butler: null };
+const PROPS = {};
+// お宝のモデルを、置き場所の大きさに合わせて入れる
+const PROP_FIT = { car: { foot: .95, base: 0 }, piano: { foot: .9, base: 0 }, vase: { h: .62, base: 1 }, statue: { h: .95, base: 1 } };
+function applyProps() {
+  if (!world) return;
+  for (const o of world.items) { const P = PROPS[o.it.kind], F = PROP_FIT[o.it.kind]; if (!P || !F || o.propped) continue;
+    const m = P.clone(true); const box = new THREE.Box3().setFromObject(m); const sz = box.getSize(new THREE.Vector3());
+    let sc; if (F.h) sc = F.h / sz.y; else { const wantL = Math.max(o.it.w, o.it.h) / PX * F.foot; if ((o.it.w >= o.it.h) !== (sz.x >= sz.z)) m.rotation.y = Math.PI / 2; sc = wantL / Math.max(sz.x, sz.z); }
+    m.scale.setScalar(sc); const c = box.getCenter(new THREE.Vector3()); m.position.set(0, F.base - box.min.y * sc, 0);
+    const holder = new THREE.Group(); holder.add(m); m.position.x = -c.x * sc * (m.rotation.y ? 0 : 1); m.position.z = -c.z * sc * (m.rotation.y ? 0 : 1);
+    if (m.rotation.y) { m.position.x = c.z * sc; m.position.z = -c.x * sc; }
+    while (o.top.children.length) o.top.remove(o.top.children[0]); o.top.userData.spin = null; o.top.add(holder); o.propped = true; }
+}
 const loader = new THREE.GLTFLoader();
 function loadGlb(url) { return new Promise(res => loader.load(url, g => res(g), undefined, () => res(null))); }
 async function loadModels() {
+  for (const k of ['car', 'piano', 'vase', 'statue']) { const g = await loadGlb(`models/prop-${k}.glb`); if (g) { g.scene.traverse(o => { if (o.isMesh && o.material && o.material.map) o.material.map.encoding = THREE.sRGBEncoding; }); PROPS[k] = g.scene; } }
+  applyProps();
   for (const k of ['guest', 'butler']) {
     const base = await loadGlb(`models/${k}.glb`); if (!base) continue;
     const walk = await loadGlb(`models/${k}-walking_armature.glb`), run = await loadGlb(`models/${k}-running_armature.glb`);
@@ -353,7 +369,7 @@ function beginMatch(seed, slot, skipRoulette) {
   buildWorld(L); clearChars(); for (const c of L.chars) makeVis(c);
   slotScores = L.S.slots.map(() => 0); viewTime = 0;
   const v = vis.get(me.id); yaw = 0; if (v) { camPos.set(v.x / PX, 2.4, v.y / PX + 4); }
-  $('hRole').textContent = 'あなたは ' + ROLE[me.role].name; $('hGoal').textContent = ROLE[me.role].goal;
+  $('hRole').textContent = ROLE[me.role].name; $('hGoal').textContent = '';
   const k = ['<span><kbd>WASD</kbd> 移動</span>', '<span><kbd>マウス</kbd> 見回す</span>', `<span><kbd>スペース${me.role === 'paparazzi' || me.role === 'butler' ? '' : '長押し'}</kbd> ${ROLE[me.role].verb}</span>`, '<span><kbd>Shift</kbd> 走る（目立つ）</span>'];
   if (me.role !== 'butler') k.push('<span><kbd>E</kbd> グラスを投げて割る</span>');
   $('keys').innerHTML = k.join('');
@@ -369,7 +385,7 @@ function clearChars() { for (const v of vis.values()) scene.remove(v.g); vis.cle
 
 function applySnap(m) {
   viewTime = m.tm; slotScores = m.sc;
-  for (const a of m.c) { const v = vis.get(a[0]); if (!v) continue; v.tx = a[1]; v.ty = a[2]; v.tface = a[3]; v.size = a[4]; v.act = a[5]; v.prog = a[6]; v.handUp = a[7]; const wasCaught = v.caught; v.caught = a[8]; if (v.caught && !wasCaught) v.caughtT = 0; if (!v.caught && wasCaught) { v.x = v.tx; v.y = v.ty; } v.moving = a[9]; v.flash = a[10]; v.chase = a[11]; }
+  for (const a of m.c) { const v = vis.get(a[0]); if (!v) continue; v.tx = a[1]; v.ty = a[2]; v.tface = a[3]; if (a[4] > v.size + .005 && !a[8]) grewUp(v, a[4]); v.size = a[4]; v.act = a[5]; v.prog = a[6]; v.handUp = a[7]; const wasCaught = v.caught; v.caught = a[8]; if (v.caught && !wasCaught) v.caughtT = 0; if (!v.caught && wasCaught) { v.x = v.tx; v.y = v.ty; } v.moving = a[9]; v.flash = a[10]; v.chase = a[11]; }
   if (world) { world.portraits.forEach((o, i) => { const d = m.pd[i] === '1'; o.p.defaced = d; }); world.items.forEach((o, i) => { const tk = m.it[i] === '1'; o.it.taken = tk; }); }
   if (m.ev) for (const e of m.ev) onEvent(e);
 }
@@ -378,17 +394,22 @@ function onEvent(e) {
   const dist = v ? Math.hypot(v.x - (vis.get(me.id) || v).x, v.y - (vis.get(me.id) || v).y) : 0;
   switch (e.type) {
     case 'bite': if (mine) SFX.bite(); break;
-    case 'steal': if (mine) { pop(e.text, 'good'); SFX.steal(); } if (v) burst(v.x / PX, 1.4, v.y / PX, 14, 0xffe08a, 3); break;
-    case 'deface': if (mine) { pop(e.text, 'good'); SFX.deface(); } break;
-    case 'photo': case 'photo0': if (mine) { pop(e.type === 'photo' ? e.text : '何も写らなかった', e.type === 'photo' ? 'good' : 'small'); SFX.photo(1); flashScreen(.5); } else if (dist < 600) SFX.photo(Math.max(.2, 1 - dist / 600)); break;
-    case 'catch': if (mine) { pop('つまみ出された！ 点が半分になった', 'bad'); SFX.caught(); } else if (e.by === me.id) { pop('捕まえた！ 中身は' + ROLE[SLOT_ROLE[slotOf(e.who)]].name, 'good'); SFX.good(); } else pop('だれかがつまみ出された', 'small'); if (v) floatText('ポイッ', v.x / PX, 2.4, v.y / PX, '#ffcf3a'); SFX.boing(); break;
-    case 'wrong': if (mine) { pop('人ちがい！ ' + e.text.replace(/[^-0-9]/g, ''), 'bad'); SFX.bad(); } else if (me.role !== 'butler') pop('執事が人ちがいで客を捕まえた', 'small'); break;
-    case 'serve': if (mine) { SFX.good(); pop('飲み物を配った', 'small'); } break;
-    case 'miss': if (mine) pop('となりにだれもいない', 'small'); break;
-    case 'notice': pop('執事が落書きに気づいた', me.role === 'vandal' ? 'bad' : 'small'); break;
-    case 'drinkmiss': if (me.role === 'butler') pop('飲み物が遅いと怒られた', 'bad'); break;
-    case 'crash': { const md = vis.get(me.id); const d = md ? Math.hypot(e.x - md.x, e.y - md.y) : 0; SFX.crash(Math.max(.15, 1 - d / 1400)); throwFx(e); if (mine) pop('ガシャン！', 'small'); else if (d > 500) pop((e.room || 'どこか') + 'でグラスが割れた', 'small'); break; }
+    case 'steal': if (mine) { pop('+' + e.pts, 'good'); SFX.steal(); } if (v) burst(v.x / PX, 1.4, v.y / PX, 14, 0xffe08a, 3); break;
+    case 'deface': if (mine) { pop(e.text.replace(/[^+0-9]/g, ''), 'good'); SFX.deface(); } break;
+    case 'photo': case 'photo0': if (mine) { if (e.type === 'photo') pop(e.text.replace(/[^+0-9]/g, ''), 'good'); SFX.photo(1); flashScreen(.5); } else if (dist < 600) SFX.photo(Math.max(.2, 1 - dist / 600)); break;
+    case 'catch': if (mine) { pop('点が半分', 'bad'); SFX.caught(); } else if (e.by === me.id) { pop('+100 ' + ROLE[SLOT_ROLE[slotOf(e.who)]].name + 'だった', 'good'); SFX.good(); } if (v) { floatText('ポイッ', v.x / PX, 2.4, v.y / PX, '#ffcf3a'); const b = vis.get(e.by); v.flingA = b ? Math.atan2(v.y - b.y, v.x - b.x) : Math.random() * 6.28; v.caughtT = 0; } SFX.whoosh(); if (mine) shake = .6; break;
+    case 'wrong': if (mine) { pop('人ちがい ' + e.text.replace(/[^-0-9]/g, ''), 'bad'); SFX.bad(); } break;
+    case 'serve': if (mine) SFX.good(); break;
+    case 'miss': if (mine) SFX.bad(); break;
+    case 'notice': if (me.role === 'vandal') SFX.bad(); break;
+    case 'drinkmiss': if (me.role === 'butler') pop('-3', 'bad'); break;
+    case 'crash': { const md = vis.get(me.id); const d = md ? Math.hypot(e.x - md.x, e.y - md.y) : 0; SFX.crash(Math.max(.15, 1 - d / 1400)); throwFx(e); break; }
   }
+}
+function grewUp(v, ns) {
+  v.squash = 1;
+  const mv = vis.get(me.id); const d = mv ? Math.hypot(v.x - mv.x, v.y - mv.y) : 0;
+  if (v.id === me.id) SFX.boing(ns, 1); else if (d < 420) SFX.boing(ns, .35 * (1 - d / 420));
 }
 function slotOf(id) { return L ? L.S.slots.findIndex(c => c.id === id) : -1; }
 function pop(text, cls) { const d = document.createElement('div'); d.className = 'p o ' + (cls || ''); d.textContent = text; $('pop').prepend(d); while ($('pop').children.length > 3) $('pop').lastChild.remove(); setTimeout(() => { d.style.transition = 'opacity .3s'; d.style.opacity = '0'; setTimeout(() => d.remove(), 300); }, 1800); }
@@ -441,10 +462,11 @@ $('bAgain').onclick = () => { if (!isHost) return; if (solo) hostStart(); else {
 $('bResBack').onclick = () => leave();
 
 // ---------- カメラ ----------
-const camPos = new THREE.Vector3(32, 2.4, 34);
+const camPos = new THREE.Vector3(32, 2.4, 34); let shake = 0;
 function cellAt(x, z) { return L ? L.cell(Math.floor(x), Math.floor(z)) : 0; }
 function updateCamera(dt) {
   const v = vis.get(me.id); if (!v) return;
+  if (v.caught && v.caughtT < 1.35) { const gp = v.g.position; camera.lookAt(gp.x, gp.y + 1, gp.z); return; }
   const sz = Math.pow(v.size, 0.75), tx = v.x / PX, tz = v.y / PX, ty = 1.3 + .25 * (sz - 1);
   let d = 4.6 + 1.1 * (sz - 1);
   const dx = Math.sin(yaw) * Math.cos(pitch), dz = Math.cos(yaw) * Math.cos(pitch), dy = Math.sin(pitch);
@@ -457,7 +479,7 @@ function updateCamera(dt) {
   camPos.lerp(want, Math.min(1, dt * 14));
   // 補間の途中で壁に入ったら、すぐ目標の位置へ
   if (wallNear(camPos.x, camPos.z)) camPos.copy(want);
-  camera.position.copy(camPos); camera.lookAt(tx + sx, ty + .3, tz + sz2);
+  camera.position.copy(camPos); if (shake > 0) { shake = Math.max(0, shake - dt); camera.position.x += (Math.random() - .5) * shake * .5; camera.position.y += (Math.random() - .5) * shake * .5; } camera.lookAt(tx + sx, ty + .3, tz + sz2);
   // カメラが自分に近い時は、自分のキャラを半透明にする
   const near = camPos.distanceTo(new THREE.Vector3(tx, ty, tz)) < 1.6 * sz;
   setOwnFade(v, near ? .3 : 1);
@@ -474,9 +496,16 @@ function updateVis(dt) {
     // 遠いキャラは動きの計算を省く
     const far = meV ? Math.hypot(v.x - meV.x, v.y - meV.y) > 900 : false;
     g.visible = !far || v === meV;
-    if (v.caught) { v.caughtT += dt; const u = v.caughtT; g.position.y = Math.max(0, 6 * u - 9 * u * u) ; v.body.rotation.z = u * 14; g.visible = u < 1.2; continue; } else { v.body.rotation.z = 0; }
+    if (v.caught) {
+      v.caughtT += dt; const u = Math.min(1.4, v.caughtT), a = v.flingA || 0, fly = 7 * u;
+      g.position.set(v.x / PX + Math.cos(a) * fly, Math.max(0, 7 * u - 5.5 * u * u), v.y / PX + Math.sin(a) * fly);
+      v.body.rotation.z = u * 13; v.body.rotation.x = u * 7; g.visible = u < 1.35;
+      if (u >= 1.3 && !v.puffed) { v.puffed = true; burst(g.position.x, g.position.y + .5, g.position.z, 20, 0xfff8ec, 3); }
+      continue; } else { v.body.rotation.z = 0; v.puffed = false; }
     if (!g.visible) continue;
-    const sx = Math.pow(v.size, 0.75), sy = Math.pow(v.size, 0.22); v.body.scale.set(sx, sy, sx); v.sh.scale.setScalar(sx);
+    let sx = Math.pow(v.size, 0.75), sy = Math.pow(v.size, 0.22); v.sh.scale.setScalar(sx);
+    if (v.squash > 0) { v.squash = Math.max(0, v.squash - dt * 2.2); const w = Math.sin((1 - v.squash) * 18) * v.squash * .22; sx *= 1 + w; sy *= 1 - w * 1.2; }
+    v.body.scale.set(sx, sy, sx);
     v.hand.visible = !!v.handUp; v.hand.position.y = 1.95 * sy + Math.sin(v.t * 6) * .05;
     const fig = v.fig, mv = v.moving;
     // 食べる・盗むなどの動き
@@ -521,6 +550,23 @@ function hud() {
   const mine = slotScores[me.slot] || 0; $('hScore').textContent = mine + ' 点';
   const rank = slotScores.filter(x => x > mine).length + 1; $('hRank').textContent = rank + '位 / ' + slotScores.length + '人';
   $('lockHint').hidden = locked || mode !== 'play';
+  $('keys').style.opacity = viewTime < 15 ? 1 : Math.max(0, 1 - (viewTime - 15));
+  const v = vis.get(me.id); let pr = '', ring = -1, warn = '';
+  if (v && !v.caught && mode === 'play') {
+    const r = 15 * Math.pow(v.size, .75), A = v.act;
+    if (A === ACT.steal || A === ACT.deface || A === ACT.gulp || A === ACT.gulp2) ring = v.prog;
+    if (me.role === 'gourmand' || me.role === 'thief' || me.role === 'vandal') {
+      if (ring < 0) { const t = L.findTarget({ role: me.role, x: v.tx, y: v.ty, r }); if (t) pr = '<b>スペース</b> ' + (me.role === 'gourmand' ? '食べる' : me.role === 'thief' ? '盗む' : '落書き'); }
+    } else if (me.role === 'butler') {
+      for (const o of vis.values()) if (o !== v && o.kind !== 'butler' && !o.caught && Math.hypot(o.tx - v.tx, o.ty - v.ty) < r + 15 * Math.pow(o.size, .75) + 22) { pr = '<b>スペース</b> 捕まえる'; break; }
+    } else if (me.role === 'paparazzi') {
+      const fx = -Math.sin(yaw), fz = -Math.cos(yaw);
+      for (const o of vis.values()) { if (o === v || ![ACT.steal, ACT.deface, ACT.gulp2].includes(o.act)) continue; const dx = o.tx - v.tx, dy = o.ty - v.ty, d = Math.hypot(dx, dy); if (d < L.TUNE.photoRange && (dx * fx + dy * fz) / (d || 1) > Math.cos(.9)) { pr = '<b>スペース</b> 撮る'; break; } }
+    }
+  }
+  $('prompt').hidden = !pr; if (pr && $('prompt').innerHTML !== pr) $('prompt').innerHTML = pr;
+  $('ring').toggleAttribute('hidden', ring < 0); if (ring >= 0) $('ringArc').setAttribute('stroke-dashoffset', String(151 * (1 - Math.min(1, ring))));
+  $('warn').hidden = !warn; if (warn) $('warn').textContent = warn;
 }
 
 // ---------- タイトルの背景：客が歩き回る ----------
@@ -562,6 +608,7 @@ function frame(now) {
     if (attract) { attract.step(dt, {}); attract.S.events.length = 0; for (const ch of attract.chars) { const v = vis.get(ch.id); if (v) { v.tx = ch.x; v.ty = ch.y; v.tface = ch.face; v.size = ch.size; v.moving = ch.moving; v.act = ACT[ch.act ? ch.act.type : ''] || 0; v.handUp = ch.hand; } } updateVis(dt); }
     if (mode === 'title') titleScene(dt, now / 1000); else lobbyScene(dt);
   } else if (mode === 'result') { podiumScene(dt); }
+  else if (mode === 'props') { const v = location.hash.slice(-1); if (v === '2') { camera.position.set(54, 2.9, 28.5); camera.lookAt(54, .6, 19); } else if (v === '3') { camera.position.set(12, 2.6, 9.3); camera.lookAt(12, .6, 3.5); } else { camera.position.set(49, 2.8, 9.5); camera.lookAt(49, .5, 3); } }
   hero.g.visible = mode === 'title'; lobbyGroup.visible = mode === 'lobby'; podium.visible = mode === 'result';
   for (const f of [hero.f, ...lobbyFigs.map(o => o.f), ...podiumFigs.map(o => o.f)]) if (f && f.mixer) f.mixer.update(0);
   renderer.render(scene, camera);
@@ -577,6 +624,7 @@ if (dm && ROLE[dm[1]]) {
   isHost = true; solo = true; dbgRole = dm[1]; hostStart(dm[1]); yaw = 0.4;
   setTimeout(() => { document.title = 'done'; }, 3500);
 }
+if (location.hash.startsWith('#dbg-props')) { mode = 'props'; show(null); document.body.classList.remove('playing'); setTimeout(() => { document.title = 'done'; }, 6000); }
 if (location.hash === '#dbg-home') setTimeout(() => { document.title = 'done'; }, 4000);
 if (location.hash === '#dbg-lobby') { isHost = true; mode = 'lobby'; show('mLobby'); $('lCode').textContent = 'KXRT'; renderLobby([{ name: playerName, host: true }, { name: 'たかし' }, { name: 'みゆ' }, { name: 'ゲスト512' }]); setTimeout(() => { renderLobby(lobbyNow); document.title = 'done'; }, 4000); }
 if (location.hash === '#dbg-result') { isHost = true; solo = true; hostStart('thief'); setTimeout(() => { show('result'); showResult([{ slot: 1, role: 'thief', name: playerName, score: 612, did: 'お宝9個・つまみ出され1回' }, { slot: 3, role: 'paparazzi', name: 'CPU', score: 540, did: '写真18枚' }, { slot: 4, role: 'butler', name: 'CPU', score: 433, did: '捕まえた4人・人ちがい0回' }, { slot: 0, role: 'gourmand', name: 'CPU', score: 401, did: '150口食べた・つまみ出され2回' }, { slot: 2, role: 'vandal', name: 'CPU', score: 377, did: '落書き20枚' }, { slot: 5, role: 'butler', name: 'CPU', score: 210, did: '捕まえた2人・人ちがい1回' }]); setTimeout(() => { buildPodium([{ slot: 1, role: 'thief', name: playerName }, { slot: 3, role: 'paparazzi', name: 'CPU' }, { slot: 4, role: 'butler', name: 'CPU' }]); document.title = 'done'; }, 3000); }, 1500); }

@@ -48,10 +48,15 @@ body:not(.playing) .hud{display:none!important}
 .p.good{color:var(--gold)}
 .p.bad{color:var(--red)}
 @keyframes pin{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
-#keys{bottom:16px;left:18px;font-size:14px;display:flex;gap:14px;flex-wrap:wrap;-webkit-text-stroke:4px var(--line)}
+#keys{transition:opacity .4s;bottom:16px;left:18px;font-size:14px;display:flex;gap:14px;flex-wrap:wrap;-webkit-text-stroke:4px var(--line)}
 #keys kbd{font:inherit;color:var(--gold)}
 #cross{top:50%;left:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 2px var(--line)}
-#lockHint{bottom:22%;left:50%;transform:translateX(-50%);font-size:20px}
+#ring{top:50%;left:50%;width:64px;height:64px;margin:-32px 0 0 -32px}
+#prompt{bottom:15%;left:50%;transform:translateX(-50%);font-size:24px;white-space:nowrap}
+#prompt b{color:var(--gold);font-weight:800}
+#warn{top:calc(50% + 40px);left:50%;transform:translateX(-50%);font-size:22px;color:var(--red);animation:pulse .5s ease-in-out infinite alternate}
+@keyframes pulse{to{transform:translateX(-50%) scale(1.12)}}
+#lockHint{bottom:24%;left:50%;transform:translateX(-50%);font-size:20px}
 #flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none}
 /* 画面の共通 */
 .scr{position:fixed;inset:0;pointer-events:none}
@@ -134,7 +139,10 @@ body:not(.playing) .hud{display:none!important}
 <div class="hud" id="pop"></div>
 <div class="hud o" id="keys"></div>
 <div class="hud" id="cross"></div>
-<div class="hud o" id="lockHint" hidden>クリックで操作をはじめる</div>
+<svg class="hud" id="ring" viewBox="0 0 60 60" hidden><circle cx="30" cy="30" r="24" fill="none" stroke="rgba(26,13,18,.7)" stroke-width="9"/><circle id="ringArc" cx="30" cy="30" r="24" fill="none" stroke="#ffc93a" stroke-width="6" stroke-linecap="round" stroke-dasharray="151" stroke-dashoffset="151" transform="rotate(-90 30 30)"/></svg>
+<div class="hud o" id="prompt" hidden></div>
+<div class="hud o" id="warn" hidden></div>
+<div class="hud o" id="lockHint" hidden>クリックしてはじめる</div>
 
 <section class="scr" id="mTitle">
   <button class="badge tl" id="badge"><span class="ava" data-icon="mask"></span><span><span class="bname" id="badgeName"></span><br><span class="bedit">名前を変える</span></span></button>
